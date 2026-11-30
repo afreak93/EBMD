@@ -166,28 +166,6 @@ $user_phone = isset($user_info->phone) && $user_info->phone !== '' ? $user_info-
         <i class="fa fa-angle-right"></i>
     </a>
 
-    <a href="<?= site_url('mobile/aset_list/alat_kedokteran') ?>" class="menu-row">
-        <div class="menu-row-left">
-            <div class="mr-icon" style="background:#eff6ff; color:#2563eb;"><i class="fa fa-medkit"></i></div>
-            <div>
-                <div class="mr-title">Alat Kedokteran</div>
-                <div class="mr-sub">Daftar, pemegang &amp; ruangan (KIB B)</div>
-            </div>
-        </div>
-        <i class="fa fa-angle-right"></i>
-    </a>
-
-    <a href="<?= site_url('mobile/scan') ?>" class="menu-row">
-        <div class="menu-row-left">
-            <div class="mr-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa fa-qrcode"></i></div>
-            <div>
-                <div class="mr-title">Cek Barang / Scan QR</div>
-                <div class="mr-sub">Scan kamera otomatis untuk verifikasi aset</div>
-            </div>
-        </div>
-        <i class="fa fa-angle-right"></i>
-    </a>
-
     <a href="<?= site_url('ValidasiAsetRuang') ?>" class="menu-row">
         <div class="menu-row-left">
             <div class="mr-icon" style="background:#ecfdf5; color:#059669;"><i class="fa fa-check-square-o"></i></div>
@@ -245,17 +223,6 @@ $user_phone = isset($user_info->phone) && $user_info->phone !== '' ? $user_info-
             <div>
                 <div class="mr-title">Lokasi &amp; Pejabat OPD</div>
                 <div class="mr-sub">Ubah Kepala, Bendahara &amp; Pengurus Barang</div>
-            </div>
-        </div>
-        <i class="fa fa-angle-right"></i>
-    </a>
-
-    <a href="javascript:;" class="menu-row" data-pwa-install data-pwa-always="1" data-pwa-display="flex" style="display:none;">
-        <div class="menu-row-left">
-            <div class="mr-icon" style="background:#fef3c7; color:#d97706;"><i class="fa fa-download"></i></div>
-            <div>
-                <div class="mr-title">Install Aplikasi E-BMD</div>
-                <div class="mr-sub">Pasang ke layar utama HP (PWA)</div>
             </div>
         </div>
         <i class="fa fa-angle-right"></i>

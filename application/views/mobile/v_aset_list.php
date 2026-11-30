@@ -1585,6 +1585,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
         var isKendaraan = <?= $jenis === 'kendaraan' ? 'true' : 'false' ?>;
         var isKibB = <?= $is_kib_b ? 'true' : 'false' ?>;
         var asetIcon = '<?= htmlspecialchars($cfg['icon'], ENT_QUOTES, 'UTF-8') ?>';
+        var pendingOpenId = <?= json_encode(trim((string) $this->input->get('open_id'))) ?>;
         var activeUploadField = '';
         var hdrTotalItems   = <?= $total_items ?>;
         var hdrTotalNilai   = <?= $total_nilai ?>;
@@ -2410,7 +2411,8 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             var payload = {
                 start: start,
                 length: length,
-                fsearch: searchQuery
+                fsearch: searchQuery,
+                focus_id: (start === 0 && pendingOpenId) ? pendingOpenId : ''
             };
             payload[csrfName] = csrfHash;
 
@@ -2475,6 +2477,18 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                         $('#alEnd').show();
                     } else {
                         $('#alLoadMore').show().html('<i class="fa fa-chevron-down"></i> Muat 20 Data Berikutnya');
+                    }
+
+                    // Jika dibuka dari tautan aset pada profil pegawai (?open_id=...), langsung buka detailnya
+                    if (pendingOpenId) {
+                        var targetId = String(pendingOpenId);
+                        pendingOpenId = '';
+                        for (var k = 0; k < itemCache.length; k++) {
+                            if (String(itemCache[k].id) === targetId) {
+                                openDetail(k);
+                                break;
+                            }
+                        }
                     }
                 },
                 error: function() {

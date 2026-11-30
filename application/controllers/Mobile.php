@@ -582,13 +582,18 @@ class Mobile extends MY_Controller
         )->row();
         $total     = $count_row ? (int) $count_row->cnt : 0;
 
+        $focus_id  = trim((string) $this->input->post('focus_id'));
+        $focus_ord = ($focus_id !== '' && $start === 0)
+            ? ("CASE WHEN a.{$cfg['pk']} = " . $this->db->escape($focus_id) . " THEN 0 ELSE 1 END ASC, ")
+            : '';
+
         $rows = $this->db->query(
             "SELECT a.*, p.nama_pegawai AS _pegawai_nama, p.nip AS _pegawai_nip, r.nama_ruangan AS _ruangan_nama "
             . "FROM {$cfg['table']} a "
             . "LEFT JOIN pegawai p ON p.id_pegawai = a.pegawai_id "
             . "LEFT JOIN master_ruangan r ON r.id_master_ruangan = a.ruangan_id"
             . "{$where_sql} "
-            . "ORDER BY CAST(COALESCE(a.tahun_perolehan, 0) AS UNSIGNED) DESC, a.{$cfg['pk']} DESC "
+            . "ORDER BY {$focus_ord}CAST(COALESCE(a.tahun_perolehan, 0) AS UNSIGNED) DESC, a.{$cfg['pk']} DESC "
             . "LIMIT {$start}, {$length}"
         )->result();
 
@@ -2320,7 +2325,7 @@ class Mobile extends MY_Controller
         $total = $cnt ? (int) $cnt->cnt : 0;
 
         $rows = $this->db->query(
-            "SELECT id_pegawai, nip, nama_pegawai, pangkat, gol_ruang, jabatan, telepon, alamat, status_aktif "
+            "SELECT id_pegawai, nip, nama_pegawai, pangkat, gol_ruang, jabatan, telepon, alamat, status_aktif, img_ktp "
             . "FROM pegawai{$where_sql} "
             . "ORDER BY COALESCE(status_aktif, 1) DESC, nama_pegawai ASC "
             . "LIMIT {$start}, {$length}"
@@ -2329,6 +2334,9 @@ class Mobile extends MY_Controller
         $items = array();
         foreach ($rows as $r) {
             $is_aktif = ($r->status_aktif === null || (int) $r->status_aktif === 1) ? 1 : 0;
+            $fimg = trim((string) ($r->img_ktp ?? ''));
+            $foto_url = ($fimg !== '' && is_file(FCPATH . 'uploads/pegawai/' . $fimg))
+                ? base_url('uploads/pegawai/' . $fimg) : '';
             $items[] = array(
                 'id_pegawai'   => (string) $r->id_pegawai,
                 'nip'          => (string) ($r->nip ?? ''),
@@ -2339,6 +2347,7 @@ class Mobile extends MY_Controller
                 'telepon'      => (string) ($r->telepon ?? ''),
                 'alamat'       => (string) ($r->alamat ?? ''),
                 'status_aktif' => $is_aktif,
+                'foto_url'     => $foto_url,
             );
         }
 
@@ -2448,6 +2457,90 @@ class Mobile extends MY_Controller
                 'message' => 'Gagal mengubah status pegawai.',
             )));
         }
+    }
+
+    /**
+     * Ambil daftar seluruh aset (lintas KIB A-E) yang dipegang oleh 1 pegawai
+     */
+    public function getPegawaiAset()
+    {
+        $id_pegawai = trim((string) $this->input->post('id_pegawai'));
+        $wilayahId  = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id_pegawai === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'         => false,
+                'total_items'     => 0,
+                'total_nilai_fmt' => 'Rp 0',
+                'items'           => array(),
+            )));
+            return;
+        }
+
+        $registry    = $this->_get_aset_registry();
+        $hasBastTbl  = $this->db->table_exists('bast_aset');
+        $bastMap     = array();
+
+        if ($hasBastTbl) {
+            $bRows = $this->db->query(
+                "SELECT jenis_aset, aset_id, status FROM bast_aset "
+                . "WHERE pegawai_id = " . $this->db->escape($id_pegawai) . " "
+                . "ORDER BY FIELD(status, 'aktif', 'draft', 'selesai'), id_bast DESC"
+            )->result();
+            foreach ($bRows as $br) {
+                $key = $br->jenis_aset . '|' . $br->aset_id;
+                if (!isset($bastMap[$key])) {
+                    $bastMap[$key] = (string) $br->status;
+                }
+            }
+        }
+
+        $items       = array();
+        $total_nilai = 0;
+
+        foreach ($registry as $jenis => $cfg) {
+            $where = array("pegawai_id = " . $this->db->escape($id_pegawai));
+            if ($wilayahId != '1') {
+                $where[] = "kode_lokasi = " . $this->db->escape($wilayahId);
+            }
+            $rows = $this->db->query(
+                "SELECT * FROM {$cfg['table']} WHERE " . implode(' AND ', $where)
+                . " ORDER BY CAST(COALESCE(tahun_perolehan, 0) AS UNSIGNED) DESC LIMIT 100"
+            )->result();
+
+            $pk       = $cfg['pk'];
+            $code_col = $cfg['code_col'];
+            $name_col = $cfg['name_col'];
+            $sub_col  = $cfg['sub_col'];
+
+            foreach ($rows as $r) {
+                $aid   = isset($r->$pk) ? (string) $r->$pk : '';
+                $nilai = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
+                $total_nilai += $nilai;
+                $bKey = $jenis . '|' . $aid;
+
+                $items[] = array(
+                    'jenis'       => $jenis,
+                    'kib'         => $cfg['kib'],
+                    'kategori'    => $cfg['title'],
+                    'id'          => $aid,
+                    'code'        => isset($r->$code_col) && $r->$code_col !== '' ? (string) $r->$code_col : '-',
+                    'name'        => isset($r->$name_col) && $r->$name_col !== '' ? (string) $r->$name_col : 'Tanpa Nama',
+                    'subtitle'    => isset($r->$sub_col) && trim((string) $r->$sub_col) !== '' ? (string) $r->$sub_col : '-',
+                    'tahun'       => isset($r->tahun_perolehan) && $r->tahun_perolehan !== '' ? (string) $r->tahun_perolehan : '-',
+                    'nilai_fmt'   => 'Rp ' . number_format($nilai, 0, ',', '.'),
+                    'bast_status' => isset($bastMap[$bKey]) ? $bastMap[$bKey] : 'belum',
+                    'aset_url'    => site_url('mobile/aset_list/' . $jenis) . '?open_id=' . rawurlencode($aid),
+                );
+            }
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success'         => true,
+            'total_items'     => count($items),
+            'total_nilai_fmt' => 'Rp ' . number_format($total_nilai, 0, ',', '.'),
+            'items'           => $items,
+        )));
     }
 
     /**

@@ -140,8 +140,15 @@
         border: 1px solid #e2e8f0;
         border-left: 4px solid #10b981;
         border-radius: 16px;
-        padding: 14px;
+        padding: 12px 14px;
         box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+        cursor: pointer;
+        transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .peg-card:active {
+        transform: scale(0.985);
+        border-color: #38bdf8;
     }
 
     .peg-card.nonaktif {
@@ -151,7 +158,7 @@
 
     .pc-top {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 10px;
     }
@@ -159,23 +166,154 @@
     .pc-left {
         display: flex;
         align-items: center;
-        gap: 11px;
+        gap: 12px;
         min-width: 0;
     }
 
     .pc-avatar {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
         background: #eff6ff;
         color: #1d4ed8;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 800;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        overflow: hidden;
+        border: 1px solid #dbeafe;
     }
+
+    .pc-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .pc-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    /* Detail Profil + Aset Dipegang */
+    .pd-header-card {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-bottom: 14px;
+    }
+
+    .pd-avatar-lg {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #0b2d52, #0284c7);
+        color: #ffffff;
+        font-size: 22px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .pd-avatar-lg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .pd-rows {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 4px 13px;
+        margin-bottom: 14px;
+    }
+
+    .pd-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 12.5px;
+    }
+
+    .pd-row:last-child { border-bottom: none; }
+    .pd-row-l { color: #64748b; font-weight: 600; flex-shrink: 0; }
+    .pd-row-v { color: #0f172a; font-weight: 700; text-align: right; word-break: break-word; }
+
+    .pd-aset-sec-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 14px 0 8px;
+    }
+
+    .pd-aset-sec-head h4 {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .pd-aset-total {
+        font-size: 11.5px;
+        font-weight: 800;
+        color: #0284c7;
+    }
+
+    .pd-aset-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .pd-aset-item {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        padding: 11px 12px;
+        text-decoration: none;
+        color: #0f172a;
+        display: block;
+    }
+
+    .pd-aset-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 4px;
+    }
+
+    .pd-kib-tag {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .pd-bast-tag {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+    }
+
+    .pd-bast-tag.aktif { background: #dcfce7; color: #15803d; }
+    .pd-bast-tag.draft { background: #fef3c7; color: #b45309; }
+    .pd-bast-tag.selesai { background: #e2e8f0; color: #475569; }
+    .pd-bast-tag.belum { background: #f1f5f9; color: #94a3b8; }
 
     .peg-card.nonaktif .pc-avatar {
         background: #f1f5f9;
@@ -452,6 +590,41 @@
 <div id="pfEmpty" class="pf-state"><i class="fa fa-users" style="font-size:22px; display:block; margin-bottom:6px;"></i> Data pegawai tidak ditemukan.</div>
 <div id="pfEnd" class="pf-state"><i class="fa fa-check-circle" style="color:#10b981;"></i> Seluruh data pegawai telah ditampilkan.</div>
 
+<!-- BOTTOM SHEET DETAIL PROFIL PEGAWAI + ASET YANG DIPEGANG -->
+<div id="pegDetailSheet" class="ps-backdrop" role="dialog" aria-modal="true">
+    <div class="ps-sheet">
+        <div class="ps-handle"></div>
+        <div class="ps-head">
+            <h3>Detail Profil Pegawai</h3>
+            <button type="button" id="pdClose" class="ps-close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="pd-header-card">
+            <div id="pdAvatar" class="pd-avatar-lg">P</div>
+            <div style="min-width:0; flex:1;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <strong id="pdName" style="font-size:15.5px; color:#0f172a;">-</strong>
+                    <span id="pdStatusBadge" class="pc-badge aktif">Aktif</span>
+                </div>
+                <div id="pdNip" style="font-size:12px; color:#64748b; margin-top:2px;">NIP: -</div>
+            </div>
+        </div>
+
+        <div class="pc-actions" style="margin-top:0; margin-bottom:14px; padding-top:0; border-top:none;">
+            <button type="button" id="pdBtnEdit" class="pc-btn edit"><i class="fa fa-pencil"></i> Ubah Profil</button>
+            <button type="button" id="pdBtnToggle" class="pc-btn deact"><i class="fa fa-ban"></i> Nonaktifkan</button>
+        </div>
+
+        <div id="pdProfileRows" class="pd-rows"></div>
+
+        <div class="pd-aset-sec-head">
+            <h4><i class="fa fa-cubes" style="color:#0284c7;"></i> Aset yang Dipegang (<span id="pdAsetCount">0</span>)</h4>
+            <span id="pdAsetTotal" class="pd-aset-total">Rp 0</span>
+        </div>
+        <div id="pdAsetList" class="pd-aset-list"></div>
+    </div>
+</div>
+
 <!-- BOTTOM SHEET TAMBAH / UBAH PEGAWAI -->
 <div id="pegFormSheet" class="ps-backdrop" role="dialog" aria-modal="true">
     <div class="ps-sheet">
@@ -514,10 +687,105 @@
         var searchQuery = '';
         var searchTimer = null;
         var pegCache = [];
+        var activeDetailIdx = -1;
 
         function esc(str) {
             return $('<div>').text(str == null ? '' : String(str)).html();
         }
+
+        function openDetailSheet(idx) {
+            var p = pegCache[idx];
+            if (!p) return;
+            activeDetailIdx = idx;
+
+            var isAktif = parseInt(p.status_aktif, 10) === 1;
+            var init = (p.nama_pegawai || 'P').trim().charAt(0).toUpperCase();
+
+            if (p.foto_url) {
+                $('#pdAvatar').html('<img src="' + esc(p.foto_url) + '" alt="Foto" />');
+            } else {
+                $('#pdAvatar').text(init);
+            }
+
+            $('#pdName').text(p.nama_pegawai || '-');
+            $('#pdNip').text('NIP: ' + (p.nip || '-'));
+            $('#pdStatusBadge')
+                .removeClass('aktif nonaktif')
+                .addClass(isAktif ? 'aktif' : 'nonaktif')
+                .text(isAktif ? 'Aktif' : 'Nonaktif');
+
+            if (isAktif) {
+                $('#pdBtnToggle').removeClass('act').addClass('deact').html('<i class="fa fa-ban"></i> Nonaktifkan');
+            } else {
+                $('#pdBtnToggle').removeClass('deact').addClass('act').html('<i class="fa fa-check"></i> Aktifkan');
+            }
+
+            var pangkatGol = [p.pangkat, p.gol_ruang].filter(Boolean).join(' · ');
+            var rows = [
+                { l: 'Pangkat / Gol', v: pangkatGol || '-' },
+                { l: 'Jabatan',       v: p.jabatan || '-' },
+                { l: 'Telepon / WA',  v: p.telepon || '-' },
+                { l: 'Alamat',        v: p.alamat || '-' }
+            ];
+            var rHtml = '';
+            for (var i = 0; i < rows.length; i++) {
+                rHtml += '<div class="pd-row"><span class="pd-row-l">' + rows[i].l + '</span><span class="pd-row-v">' + esc(rows[i].v) + '</span></div>';
+            }
+            $('#pdProfileRows').html(rHtml);
+
+            $('#pdAsetCount').text('...');
+            $('#pdAsetTotal').text('');
+            $('#pdAsetList').html('<div style="padding:14px; text-align:center; font-size:12px; color:#64748b;"><i class="fa fa-spinner fa-spin"></i> Memuat data aset yang dipegang...</div>');
+            $('#pegDetailSheet').addClass('open');
+
+            var payload = { id_pegawai: p.id_pegawai };
+            payload[csrfName] = csrfHash;
+            $.ajax({
+                url: '<?= site_url('mobile/getPegawaiAset') ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: payload,
+                success: function(res) {
+                    var list = (res && res.items) ? res.items : [];
+                    $('#pdAsetCount').text(res ? (res.total_items || 0) : 0);
+                    $('#pdAsetTotal').text(res ? (res.total_nilai_fmt || 'Rp 0') : 'Rp 0');
+
+                    if (list.length === 0) {
+                        $('#pdAsetList').html('<div style="padding:14px; text-align:center; font-size:12.5px; color:#94a3b8; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px;">Belum ada aset BMD yang tercatat dipegang pegawai ini.</div>');
+                        return;
+                    }
+
+                    var bastLbl = { aktif: 'BAST: Aktif', draft: 'BAST: Draft', selesai: 'BAST: Selesai', belum: 'BAST: Belum' };
+                    var aHtml = '';
+                    for (var j = 0; j < list.length; j++) {
+                        var a = list[j];
+                        var bst = a.bast_status || 'belum';
+                        aHtml += '<a href="' + esc(a.aset_url) + '" class="pd-aset-item">'
+                            + '<div class="pd-aset-top">'
+                                + '<span class="pd-kib-tag">' + esc(a.kib + ' · ' + a.kategori) + '</span>'
+                                + '<span class="pd-bast-tag ' + esc(bst) + '">' + (bastLbl[bst] || 'BAST: Belum') + '</span>'
+                            + '</div>'
+                            + '<div style="font-size:13px; font-weight:800; color:#0f172a;">' + esc(a.name) + '</div>'
+                            + '<div style="font-size:11.5px; color:#64748b; margin-top:2px;">Kode: ' + esc(a.code) + (a.subtitle && a.subtitle !== '-' ? ' · ' + esc(a.subtitle) : '') + ' · Thn ' + esc(a.tahun) + '</div>'
+                            + '<div style="font-size:12px; font-weight:800; color:#0b2d52; margin-top:4px;">' + esc(a.nilai_fmt) + '</div>'
+                        + '</a>';
+                    }
+                    $('#pdAsetList').html(aHtml);
+                },
+                error: function() {
+                    $('#pdAsetList').html('<div style="padding:12px; text-align:center; font-size:12px; color:#dc2626;">Gagal memuat daftar aset.</div>');
+                }
+            });
+        }
+
+        function closeDetailSheet() {
+            $('#pegDetailSheet').removeClass('open');
+        }
+
+        $('#pdClose').on('click', closeDetailSheet);
+        $('#pegDetailSheet').on('click', function(e) {
+            if (e.target === this) closeDetailSheet();
+        });
 
         function openSheet(item) {
             if (item) {
@@ -596,29 +864,23 @@
                         var idx = pegCache.push(p) - 1;
                         var isAktif = parseInt(p.status_aktif, 10) === 1;
                         var init = (p.nama_pegawai || 'P').trim().charAt(0).toUpperCase();
-                        var pangkatGol = [p.pangkat, p.gol_ruang].filter(Boolean).join(' · ');
+                        var avatarHtml = p.foto_url
+                            ? '<img src="' + esc(p.foto_url) + '" alt="Foto" />'
+                            : esc(init);
 
                         html += '<article class="peg-card ' + (isAktif ? '' : 'nonaktif') + '" data-idx="' + idx + '">'
                             + '<div class="pc-top">'
                                 + '<div class="pc-left">'
-                                    + '<div class="pc-avatar">' + esc(init) + '</div>'
-                                    + '<div>'
+                                    + '<div class="pc-avatar">' + avatarHtml + '</div>'
+                                    + '<div style="min-width:0;">'
                                         + '<div class="pc-name">' + esc(p.nama_pegawai) + '</div>'
                                         + '<div class="pc-nip">' + (p.nip ? 'NIP: ' + esc(p.nip) : 'NIP: -') + '</div>'
                                     + '</div>'
                                 + '</div>'
-                                + '<span class="pc-badge ' + (isAktif ? 'aktif' : 'nonaktif') + '">' + (isAktif ? 'Aktif' : 'Nonaktif') + '</span>'
-                            + '</div>'
-                            + '<div class="pc-info">'
-                                + (p.jabatan ? '<div><i class="fa fa-briefcase"></i> ' + esc(p.jabatan) + '</div>' : '')
-                                + (pangkatGol ? '<div><i class="fa fa-star-o"></i> ' + esc(pangkatGol) + '</div>' : '')
-                                + (p.telepon ? '<div><i class="fa fa-phone"></i> ' + esc(p.telepon) + '</div>' : '')
-                            + '</div>'
-                            + '<div class="pc-actions">'
-                                + '<button type="button" class="pc-btn edit js-peg-edit" data-idx="' + idx + '"><i class="fa fa-pencil"></i> Ubah</button>'
-                                + (isAktif
-                                    ? '<button type="button" class="pc-btn deact js-peg-toggle" data-idx="' + idx + '" data-next="0"><i class="fa fa-ban"></i> Nonaktifkan</button>'
-                                    : '<button type="button" class="pc-btn act js-peg-toggle" data-idx="' + idx + '" data-next="1"><i class="fa fa-check"></i> Aktifkan</button>')
+                                + '<div class="pc-right">'
+                                    + '<span class="pc-badge ' + (isAktif ? 'aktif' : 'nonaktif') + '">' + (isAktif ? 'Aktif' : 'Nonaktif') + '</span>'
+                                    + '<i class="fa fa-angle-right" style="color:#94a3b8; font-size:16px;"></i>'
+                                + '</div>'
                             + '</div>'
                         + '</article>';
                     }
@@ -646,16 +908,22 @@
 
         fetchPegawai(true);
 
-        $('#pfFeed').on('click', '.js-peg-edit', function() {
+        $('#pfFeed').on('click', '.peg-card', function() {
             var idx = parseInt($(this).data('idx'), 10);
-            if (pegCache[idx]) openSheet(pegCache[idx]);
+            openDetailSheet(idx);
         });
 
-        $('#pfFeed').on('click', '.js-peg-toggle', function() {
-            var idx = parseInt($(this).data('idx'), 10);
-            var nextStatus = parseInt($(this).data('next'), 10);
-            var p = pegCache[idx];
-            if (!p) return;
+        $('#pdBtnEdit').on('click', function() {
+            if (activeDetailIdx >= 0 && pegCache[activeDetailIdx]) {
+                closeDetailSheet();
+                openSheet(pegCache[activeDetailIdx]);
+            }
+        });
+
+        $('#pdBtnToggle').on('click', function() {
+            if (activeDetailIdx < 0 || !pegCache[activeDetailIdx]) return;
+            var p = pegCache[activeDetailIdx];
+            var nextStatus = parseInt(p.status_aktif, 10) === 1 ? 0 : 1;
 
             var title = nextStatus === 0 ? 'Nonaktifkan Pegawai?' : 'Aktifkan Pegawai?';
             var text  = nextStatus === 0
@@ -672,6 +940,7 @@
                     data: payload,
                     success: function(res) {
                         if (res && res.success) {
+                            closeDetailSheet();
                             fetchPegawai(true);
                             if (typeof swal === 'function') {
                                 swal({ title: 'Berhasil!', text: res.message, type: 'success', timer: 1300, showConfirmButton: false });
