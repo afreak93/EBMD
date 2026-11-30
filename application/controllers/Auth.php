@@ -101,7 +101,12 @@ class Auth extends CI_Controller
                 'type' => 'password',
             ];
 
-            $this->_render_page('auth' . DIRECTORY_SEPARATOR . 'v_login', $this->data);
+            $this->load->library('user_agent');
+            $view_mode = $this->input->get('view');
+            $is_mobile = ($view_mode === 'mobile') || ($view_mode !== 'desktop' && $this->agent->is_mobile());
+
+            $login_view = $is_mobile ? 'v_login_mobile' : 'v_login';
+            $this->_render_page('auth' . DIRECTORY_SEPARATOR . $login_view, $this->data);
         }
     }
 
