@@ -659,6 +659,45 @@
 
     <script>
         (function($) {
+            function stripHtml(html) {
+                return $('<div>').html(html || '').text().trim();
+            }
+
+            function showAlert(type, rawMessage, redirectUrl) {
+                var cleanMsg = stripHtml(rawMessage) || (type === 'success' ? 'Login berhasil' : 'Username atau password salah');
+                if (typeof swal === 'function') {
+                    if (type === 'success') {
+                        swal({
+                            title: 'Berhasil!',
+                            text: cleanMsg,
+                            type: 'success',
+                            timer: 1200,
+                            showConfirmButton: false
+                        }).then(function() {
+                            if (redirectUrl) window.location.replace(redirectUrl);
+                        }, function() {
+                            if (redirectUrl) window.location.replace(redirectUrl);
+                        });
+                    } else {
+                        swal({
+                            title: 'Login Gagal',
+                            text: cleanMsg,
+                            type: 'error',
+                            confirmButtonText: 'Coba Lagi',
+                            confirmButtonColor: '#0b2d52'
+                        });
+                    }
+                } else if (typeof toastr !== 'undefined') {
+                    toastr[type === 'success' ? 'success' : 'error'](cleanMsg);
+                    if (type === 'success' && redirectUrl) {
+                        setTimeout(function() { window.location.replace(redirectUrl); }, 900);
+                    }
+                } else {
+                    alert(cleanMsg);
+                    if (type === 'success' && redirectUrl) window.location.replace(redirectUrl);
+                }
+            }
+
             $('#mTogglePass').on('click', function() {
                 var $input = $('#m_password');
                 var $icon = $(this).find('i');
@@ -671,16 +710,43 @@
                 }
             });
 
-            $('.login-form input').on('keypress', function(e) {
-                if (e.which === 13) {
-                    $('.login-form').submit();
-                    return false;
-                }
-            });
-
             $('form').on('submit', function(e) {
                 e.preventDefault();
-                main.submitAjax($(this));
+                var $form = $(this);
+                var $btn = $form.find('button[type="submit"]');
+                var originalHtml = $btn.html();
+
+                $form.find('.help-block-error').remove();
+                $form.find('.form-group').removeClass('has-error');
+
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> <span>Memproses...</span>');
+
+                $.ajax({
+                    url: $form.attr('action'),
+                    type: 'POST',
+                    dataType: 'json',
+                    data: $form.serialize(),
+                    success: function(res) {
+                        if (res && res.success) {
+                            showAlert('success', res.message, res.url);
+                        } else {
+                            if (res && res.field_error) {
+                                $.each(res.field_error, function(field, msg) {
+                                    var $group = $form.find('[name="' + field + '"]').closest('.form-group');
+                                    $group.addClass('has-error');
+                                    $group.append('<span class="help-block-error">' + stripHtml(msg) + '</span>');
+                                });
+                            }
+                            showAlert('error', res ? res.message : 'Login gagal, silakan coba lagi.');
+                        }
+                    },
+                    error: function() {
+                        showAlert('error', 'Terjadi kesalahan koneksi ke server. Silakan coba lagi.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html(originalHtml);
+                    }
+                });
             });
         })(jQuery);
     </script>
