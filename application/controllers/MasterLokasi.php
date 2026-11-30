@@ -1,0 +1,346 @@
+<?php
+
+if (!defined('BASEPATH')) exit('No direct script access allowed');
+
+class MasterLokasi extends MY_Controller
+{
+
+    function __construct()
+    {
+        parent::__construct();
+        $this->title   = 'MasterLokasi';
+        $this->areaUrl = site_url('masterLokasi/');
+        
+        $this->load->model([
+            'masterLokasiModel',
+			'satkerModel'
+        ]);
+
+        // $this->cekGroup(1);
+        
+    }
+
+    public function index()
+    {
+        $this->cek_read();
+        
+        $this->template('MasterLokasi/vList');
+    }
+
+    public function getDatatable()
+    {
+        $this->cek_read();
+        
+        $customActionName = $this->input->post('customActionName');
+        $records          = array();
+
+        if ($customActionName == "destroy") 
+        {
+            $records=$this->destroy();
+        }
+
+        $records["data"] = array();
+
+        $t = $this->masterLokasiModel->getData();
+        $i = $this->input->get_post('start') + 1;
+
+        if ( $t['rows'] ) 
+        {
+            foreach ($t['rows'] as $d) 
+            {
+                $id = $d->id_master_lokasi;
+
+                $checkbox = '<label class="mt-checkbox mt-checkbox-single mt-checkbox-outline"> <input type="checkbox" class="checkboxes" name="id[]" value="'.$id.'" /> <span></span> </label>';
+
+                $records["data"][] = array(
+                    $checkbox,
+					btnRead($id, $d->nama_lokasi),
+					$d->keterangan,
+					'<a href="'. load_image("master_lokasi_gambar/".$d->gambar_img) .'" target="_blank">
+                        <img style="max-width: 50px; max-height: 50px;" src="'. load_image("master_lokasi_gambar/".$d->gambar_img, "thumb") .'"  title="Klik untuk perbesar gambar" alt="image"> </a>',
+					$d->{$this->satkerModel->label},
+                    btnEditTable($id)
+                );
+            }
+        }
+        $records["draw"]            = $t['draw'];
+        $records["recordsTotal"]    = $t['total_rows'];
+        $records["recordsFiltered"] = $t['total_rows'];
+
+        $this->output->set_content_type('application/json')->set_output(json_encode($records));
+    }
+
+    public function read($id=null)
+    {
+        $this->cek_read();
+
+        $row = $this->masterLokasiModel->get($id);
+
+        if ($row) 
+        {
+            $data['row'] = $row;
+            $this->template('MasterLokasi/vRead',$data);
+        } 
+        else 
+        {
+            show_error('Data tidak ditemukan');
+        }
+    }    
+
+
+    public function create()
+    {
+        $this->cek_create();
+
+        $data['action']    = $this->areaUrl.'store';
+        $this->template('MasterLokasi/vCreate',$data);
+    }
+
+    public function store()
+    {
+        $this->cek_create();
+
+        $res['success'] = false;
+        $res['message'] = 'Simpan data gagal';
+        
+        $this->form_validation->set_rules('nama_lokasi','nama lokasi','trim');
+        $this->form_validation->set_rules('keterangan','keterangan','trim');
+        $this->form_validation->set_rules('gambar_img','gambar img','trim');
+        $this->form_validation->set_rules('satker_id','satker id','trim');
+
+        if ($this->form_validation->run() == FALSE) 
+        {
+            $res['message'] = 'Lengkapi inputan dengan benar';
+            $res['field_error'] = $this->form_validation->error_array();
+        } 
+        else 
+        {
+            $data = array(
+                        'nama_lokasi' => $this->input->post('nama_lokasi'),
+                        'keterangan' => $this->input->post('keterangan'),
+                        'satker_id' => $this->input->post('satker_id'),
+                    );
+
+            if (!empty($_FILES['image']['name']) ) 
+            {
+                $this->load->model('m_public_function');
+                $upload_result = $this->m_public_function->doupload('master_lokasi_gambar');
+                if ($upload_result['success']) 
+                {
+                    $data['gambar_img'] = $upload_result['data']['file_name'];
+                } 
+                else 
+                {
+                    $data['gambar_img'] = '';
+                    $res['message'] = $upload_result['message'];
+                }
+            }
+        
+            if ($this->masterLokasiModel->insert($data))
+            {
+                $res['url']     = $this->areaUrl;
+                $res['success'] = true;
+                $res['message'] = 'Tambah data berhasil';
+            }
+        }
+        
+        $this->output->set_content_type('application/json')->set_output(json_encode($res));
+    }
+
+
+    public function edit($id = 0)
+    {
+        $this->cek_edit();
+
+        $data['action'] = $this->areaUrl.'update';
+        $row = $this->masterLokasiModel->get($id);
+
+        if ($row) 
+        {
+            $data['row'] = $row;
+            $data['id_master_lokasi'] = $row->id_master_lokasi;
+            $this->template('MasterLokasi/vEdit',$data);
+        } 
+        else 
+        {
+            show_error('Data tidak ditemukan');
+        }
+    }   
+
+    public function update()
+    {
+        $this->cek_edit();
+
+        $res['success'] = false;
+        $res['message'] = 'Simpan data gagal';
+
+        $id = $this->input->post('id_master_lokasi');
+        $this->form_validation->set_rules('id_master_lokasi','id master lokasi','required');
+        $this->form_validation->set_rules('nama_lokasi','nama lokasi','trim');
+        $this->form_validation->set_rules('keterangan','keterangan','trim');
+        $this->form_validation->set_rules('gambar_img','gambar img','trim');
+        $this->form_validation->set_rules('satker_id','satker id','trim');
+
+        if ($this->form_validation->run() == FALSE) 
+        {
+            $res['message'] = 'Lengkapi inputan dengan benar';
+            $res['field_error'] = $this->form_validation->error_array();
+        } 
+        else 
+        {
+            $data = array(
+                        'nama_lokasi' => $this->input->post('nama_lokasi'),
+                        'keterangan' => $this->input->post('keterangan'),
+                        'satker_id' => $this->input->post('satker_id'),
+                    );
+
+            if (!empty($_FILES['image']['name']) ) 
+            {
+                $this->load->model('m_public_function');
+                $upload_result = $this->m_public_function->doupload('master_lokasi_gambar');
+                if ($upload_result['success']) 
+                {
+                    $data['gambar_img'] = $upload_result['data']['file_name'];
+                }
+                else 
+                {
+                    $data['gambar_img'] = '';
+                    $res['message'] = $upload_result['message'];
+                }
+            }
+        
+
+            $row = $this->masterLokasiModel->get($id);
+            if ($row) 
+            {
+                if ($this->masterLokasiModel->update($data, $id))
+                {
+                    if (!empty($_FILES['image']['name']) ) delete_image('master_lokasi_gambar/'.$row->gambar_img);
+                    $res['url']     = $this->areaUrl;
+                    $res['success'] = true;
+                    $res['message'] = 'Ubah data berhasil';
+                }
+            } 
+            else 
+            {
+                $res['success'] = false;
+                $res['message'] = 'Data tidak ditemukan';
+            }
+        }
+        $this->output->set_content_type('application/json')->set_output(json_encode($res));
+    } 
+
+
+    public function destroy()
+    {
+        $this->cek_destroy();
+
+        $ids = $this->input->post('id[]');
+        foreach ($ids as $id) 
+        {
+            $row = $this->masterLokasiModel->get($id);
+
+            if ($row) {
+                $this->masterLokasiModel->delete($id);
+            }
+        }
+
+        $result["customActionStatus"]  = "OK";
+        $result["customActionMessage"] = "Hapus data berhasil";
+        
+        return $result;
+    }
+    
+
+    public function excel()
+    {
+        $col = 'A';
+        $row = 1;
+        //load our new PHPExcel library
+        $this->load->library('excel');
+        //activate worksheet number 1
+        $this->excel->setActiveSheetIndex(0);
+        //name the worksheet
+        $this->excel->getActiveSheet()->setTitle('report worksheet');
+
+        //set style
+        $styleArray = array(
+            'borders' => array(
+                'allborders' => array(
+                    'style' => PHPExcel_Style_Border::BORDER_THIN,
+                    // 'color' => array('argb' => 'FFFF0000'),
+                ),
+            ),
+        );
+        $this->excel->getActiveSheet()->getDefaultStyle()->applyFromArray($styleArray);
+        $this->excel->getActiveSheet()->getRowDimension(1)->setRowHeight(25);
+        $this->excel->getActiveSheet()->getStyle($row)->getFont()->setBold(true);
+
+        //set header column
+        $this->excel->getActiveSheet()->setCellValue($col++.$row, "Nama Lokasi");
+        $this->excel->getActiveSheet()->setCellValue($col++.$row, "Keterangan");
+        $this->excel->getActiveSheet()->setCellValue($col++.$row, "Gambar");
+        $this->excel->getActiveSheet()->setCellValue($col++.$row, "Satker");
+
+        foreach (range('A', $col) as $col_id) {
+            $this->excel->getActiveSheet()->getColumnDimension($col_id)->setWidth(20);
+        }
+
+        //set data
+        foreach ($this->masterLokasiModel->get_all() as $data) {
+            $col = 'A';
+            $row++;
+            
+            $this->excel->getActiveSheet()->setCellValue($col++.$row,  $data->nama_lokasi);
+            $this->excel->getActiveSheet()->setCellValue($col++.$row,  $data->keterangan);
+
+            $filename = './'.'uploads/temp/'.$data->object_img;
+            if (is_file($filename)  && file_exists($filename)) {
+                $this->excel->getActiveSheet()->getRowDimension($row)->setRowHeight(100);
+                $this->excel->getActiveSheet()->getColumnDimension($col)->setWidth(25);
+
+                $objDrawing = new PHPExcel_Worksheet_Drawing();
+                $objDrawing->setName($data->object_img);
+                $objDrawing->setDescription($data->object_img);
+                $objDrawing->setPath($filename);
+                $objDrawing->setCoordinates($col++.$row);
+                //setOffsetX works properly
+                $objDrawing->setOffsetX(5);
+                $objDrawing->setOffsetY(5);
+                //set width, height
+                $objDrawing->setWidth(100);
+                $objDrawing->setHeight(100);
+                $objDrawing->setWorksheet($this->excel->getActiveSheet());
+            }
+            
+            $this->excel->getActiveSheet()->setCellValue($col++.$row,  $data->satker_id);
+        }
+        $filename='report_MasterLokasi.xls'; //save our workbook as this file name
+        header('Content-Type: application/vnd.ms-excel'); //mime type
+        header('Content-Disposition: attachment;filename="'.$filename.'"'); //tell browser what's the file name
+        header('Cache-Control: max-age=0'); //no cache
+
+        //save it to Excel5 format (excel 2003 .XLS file), change this to 'Excel2007' (and adjust the filename extension, also the header mime type)
+        //if you want to save it as .XLSX Excel 2007 format
+        $objWriter = PHPExcel_IOFactory::createWriter($this->excel, 'Excel5');
+        //force user to download the Excel file without writing it to server's HD
+        $objWriter->save('php://output');
+    }
+
+    public function word()
+    {
+        header("Content-type: application/vnd.ms-word");
+        header("Content-Disposition: attachment;Filename=MasterLokasi.doc");
+
+        $data = array(
+            'MasterLokasi_data' => $this->masterLokasiModel->get_all(),
+            'start' => 0
+        );
+
+        $this->load->view('MasterLokasi/vDoc',$data);
+    }
+
+}
+
+/* End of file MasterLokasi.php */
+/* Location: ./application/controllers/MasterLokasi.php */
