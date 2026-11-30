@@ -42,10 +42,8 @@ class MY_Controller extends CI_Controller
         $this->ion_auth->logged_in();
 
         if ($cek_auth) {
-            $this->_run_middlewares($cek_auth);            
+            $this->_run_middlewares($cek_auth);
         }
-
-
     }
 
 
@@ -56,7 +54,7 @@ class MY_Controller extends CI_Controller
                                         FROM
                                             menu 
                                         WHERE
-                                            id_menu IN ( SELECT menu_id FROM group_access WHERE group_id = '".$this->jwt->group_id."' ) AND parent = '0' and modul_id = '".$this->jwt->modul."'
+                                            id_menu IN ( SELECT menu_id FROM group_access WHERE group_id = '" . $this->jwt->group_id . "' ) AND parent = '0' and modul_id = '" . $this->jwt->modul . "'
                                         ORDER BY
                                             urut ASC")->result();
         $accessMenu = $this->db->query("SELECT
@@ -65,49 +63,38 @@ class MY_Controller extends CI_Controller
                                             group_access
                                             INNER JOIN menu ON group_access.menu_id = menu.id_menu 
                                         WHERE
-                                            group_access.group_id = '".$this->jwt->group_id."' 
-                                            AND LOWER( link ) = '".strtolower(get_class($this))."'");
+                                            group_access.group_id = '" . $this->jwt->group_id . "' 
+                                            AND LOWER( link ) = '" . strtolower(get_class($this)) . "'");
 
         $unRestricClass = array('UbahKataSandi', 'Belanja');
-        if (in_array(get_class($this), $unRestricClass)) 
-        {
+        if (in_array(get_class($this), $unRestricClass)) {
             return;
         }
 
         $countMenu = $accessMenu->num_rows();
-        if ($countMenu > 0)
-        {
+        if ($countMenu > 0) {
             $accessMenu = $accessMenu->row()->access;
-            if ($accessMenu == 'r') 
-            {
+            if ($accessMenu == 'r') {
                 $this->read    = true;
                 $this->create  = false;
                 $this->edit    = false;
                 $this->destroy = false;
-            }
-            else if( $accessMenu == 'rw')
-            {
+            } else if ($accessMenu == 'rw') {
                 $this->read    = true;
                 $this->create  = true;
                 $this->edit    = true;
                 $this->destroy = true;
-            }
-            else
-            {
+            } else {
                 $this->read    = false;
                 $this->create  = false;
                 $this->edit    = false;
                 $this->destroy = false;
             }
-        }
-        else
-        {
-            
+        } else {
+
             $this->ion_auth->logout();
             redirect('auth/login', 'refresh');
         }
-
-
     }
 
     protected function _run_middlewares($cek_auth)
@@ -121,13 +108,13 @@ class MY_Controller extends CI_Controller
         } else {
             // return true;
             $cookie_token = $this->session->userdata($this->config->item('jwt_key'));
-            
-        
+
+
 
             // $cookie_token = get_cookie('authorization');
             // echo $cookie_token;
 
-            if ($cookie_token ) {
+            if ($cookie_token) {
                 if ($this->jwt = JWT::decode($cookie_token, $this->config->item('jwt_key'))) {
                     if ($this->jwt->ion_auth_session_hash == $this->config->item('session_hash', 'ion_auth')) {
                         if ($this->data['user'] = $this->ion_auth->user($this->jwt->user_id)->row()) {
@@ -135,16 +122,13 @@ class MY_Controller extends CI_Controller
                             $valid_auth = true;
                             $this->data['user']->logged_in = true;
                             $this->group_id = $this->ion_auth->get_users_groups($this->jwt->user_id)->row()->id;
-                            if ( $this->group_id == 1 ) $this->is_admin = true;
-                            if ( $this->group_id == 2 ) $this->is_operator = true;
+                            if ($this->group_id == 1) $this->is_admin = true;
+                            if ($this->group_id == 2) $this->is_operator = true;
                             $wil = $this->ion_auth->get_users_wilayah($this->jwt->user_id);
-                            if ( $wil->num_rows() == 1)
-                            {
+                            if ($wil->num_rows() == 1) {
                                 $this->setPermision();
                                 $this->wilayah_id = $wil->row()->wilayah_id;
-                            }
-                            else
-                            {
+                            } else {
                                 $this->ion_auth->logout();
                                 redirect('auth/login', 'refresh');
                             }
@@ -159,11 +143,10 @@ class MY_Controller extends CI_Controller
             } else {
                 redirect('auth/login', 'refresh');
             }
-
         }
 
         if (!$valid_auth) {
-            
+
             if ($this->input->is_ajax_request()) {
                 $response['success'] = false;
                 $response['message'] = 'Unauthorized';
@@ -175,7 +158,7 @@ class MY_Controller extends CI_Controller
     }
 
 
-    public function notif($tipe='', $link, $pesan)
+    public function notif($tipe = '', $link, $pesan)
     {
         $data = array(
             'id_pemberitahuan' => get_id(),
@@ -205,19 +188,17 @@ class MY_Controller extends CI_Controller
 
     public function cek_wilayah($wilayah_id)
     {
-        if ( $this->group_id == 2 )
-        {
-            if ( $this->wilayah_id != $wilayah_id )
-            {
+        if ($this->group_id == 2) {
+            if ($this->wilayah_id != $wilayah_id) {
                 $this->ion_auth->logout();
-            redirect('auth/login', 'refresh');
+                redirect('auth/login', 'refresh');
             }
         }
     }
 
     public function cek_create()
     {
-        if ( $this->create ) {
+        if ($this->create) {
             return true;
         } else {
             $this->ion_auth->logout();
@@ -227,7 +208,7 @@ class MY_Controller extends CI_Controller
 
     public function cek_edit()
     {
-        if ( $this->edit ) {
+        if ($this->edit) {
             return true;
         } else {
             $this->ion_auth->logout();
@@ -237,7 +218,7 @@ class MY_Controller extends CI_Controller
 
     public function cek_destroy()
     {
-        if ( $this->destroy ) {
+        if ($this->destroy) {
             return true;
         } else {
             $this->ion_auth->logout();
@@ -247,7 +228,7 @@ class MY_Controller extends CI_Controller
 
     public function cek_read()
     {
-        if ( $this->read ) {
+        if ($this->read) {
             return true;
         } else {
             $this->ion_auth->logout();
@@ -257,8 +238,8 @@ class MY_Controller extends CI_Controller
 
     public function cekGroup($groups)
     {
-        if ( !is_array( $groups ) ) $groups = array($groups ); 
-        if ( in_array($this->group_id, $groups) ) {
+        if (!is_array($groups)) $groups = array($groups);
+        if (in_array($this->group_id, $groups)) {
             return true;
         } else {
             $this->ion_auth->logout();
@@ -400,7 +381,7 @@ class MY_Controller extends CI_Controller
         return $bulan;
     }
 
-     protected function Bulan()
+    protected function Bulan()
     {
         $bulan = array(
             array(
@@ -455,19 +436,20 @@ class MY_Controller extends CI_Controller
         return $bulan;
     }
 
-       protected function JatuhTempo()
+    protected function JatuhTempo()
     {
         $n = 40;
         $nextN = mktime(0, 0, 0, date("m"), date("d") + $n, date("Y"));
-        $tgl = date('Y-m-d',$nextN);
-        $bankTgl = str_replace('-','',$tgl);
-        return $bankTgl;    
+        $tgl = date('Y-m-d', $nextN);
+        $bankTgl = str_replace('-', '', $tgl);
+        return $bankTgl;
     }
 
-     protected function getId(){
+    protected function getId()
+    {
         $this->db->select('auto_number');
         $result = $this->db->get('auto_number');
-        if($result){
+        if ($result) {
             $auto_number   = $result->row()->auto_number;
             return $no_bku = $auto_number;
         }
@@ -475,54 +457,55 @@ class MY_Controller extends CI_Controller
 
     protected function updateId($no)
     {
-         $this->db->set('auto_number', $no);
-         $this->db->update('auto_number');
+        $this->db->set('auto_number', $no);
+        $this->db->update('auto_number');
     }
 
-     protected function qr($kodeqr)
+    protected function qr($kodeqr)
     {
-        if($kodeqr){
-            $filename = 'qr/'.$kodeqr;
-            if (!file_exists($filename)) { 
-                    $this->load->library('ciqrcode');
+        if ($kodeqr) {
+            $filename = 'qr/' . $kodeqr;
+            if (!file_exists($filename)) {
+                $this->load->library('ciqrcode');
 
-                    $config['cacheable']    = true; //boolean, the default is true
-                    $config['cachedir']             = './assets/'; //string, the default is application/cache/
-                    $config['errorlog']             = './assets/'; //string, the default is application/logs/
-                    $config['imagedir']             = './assets/images/'; //direktori penyimpanan qr code
-                    $config['quality']              = true; //boolean, the default is true
-                    $config['size']                 = '1024'; //interger, the default is 1024
-                    $config['black']                = array(224,255,255); // array, default is array(255,255,255)
-                    $config['white']                = array(70,130,180); // array, default is array(0,0,0)
-                    $this->ciqrcode->initialize($config);
+                $config['cacheable']    = true; //boolean, the default is true
+                $config['cachedir']             = './assets/'; //string, the default is application/cache/
+                $config['errorlog']             = './assets/'; //string, the default is application/logs/
+                $config['imagedir']             = './assets/images/'; //direktori penyimpanan qr code
+                $config['quality']              = true; //boolean, the default is true
+                $config['size']                 = '1024'; //interger, the default is 1024
+                $config['black']                = array(224, 255, 255); // array, default is array(255,255,255)
+                $config['white']                = array(70, 130, 180); // array, default is array(0,0,0)
+                $this->ciqrcode->initialize($config);
 
-                    $params['data'] = $kodeqr;
-                    $params['level'] = 'H';
-                    $params['size'] = 10;
-                    $params['savename'] = FCPATH.'uploads/qrbarang/'.$kodeqr.".png";
-                    return  $this->ciqrcode->generate($params);
+                $params['data'] = $kodeqr;
+                $params['level'] = 'H';
+                $params['size'] = 10;
+                $params['savename'] = FCPATH . 'uploads/qrbarang/' . $kodeqr . ".png";
+                return  $this->ciqrcode->generate($params);
             }
         }
     }
-    
-       protected function getBetweenDates($startDate, $endDate)
+
+    protected function getBetweenDates($startDate, $endDate)
     {
         $rangArray = [];
-            
+
         $startDate = strtotime($startDate);
         $endDate = strtotime($endDate);
-             
-        for ($currentDate = $startDate; $currentDate <= $endDate; 
-                                        $currentDate += (86400)) {
-                                                
+
+        for (
+            $currentDate = $startDate;
+            $currentDate <= $endDate;
+            $currentDate += (86400)
+        ) {
+
             $date = date('Y-m-d', $currentDate);
             $rangArray[] = $date;
         }
-  
+
         return $rangArray;
     }
-
-
 }
 
 class FrontendController extends MY_Controller
@@ -546,10 +529,8 @@ class FrontendController extends MY_Controller
         if ($cookie_token) {
             $this->jwt = JWT::decode($cookie_token, $this->config->item('jwt_key'));
             $this->group_id = $this->ion_auth->get_users_groups($this->jwt->user_id)->row()->id;
-            if ( $this->group_id == 10 ) $this->is_pelanggan = true;
-            
+            if ($this->group_id == 10) $this->is_pelanggan = true;
         }
-
     }
 }
 
@@ -562,8 +543,8 @@ class MemberController extends MY_Controller
     {
         parent::__construct();
 
-        $this->load->model( 'kategoriModel' );
-        
+        $this->load->model('kategoriModel');
+
         $this->page_c['telepon']   = $this->db->where('page', 'telepon')->get('page')->row()->content;
         $this->page_c['wa']        = $this->db->where('page', 'wa')->get('page')->row()->content;
         $this->page_c['facebook']  = $this->db->where('page', 'facebook')->get('page')->row()->content;
@@ -585,6 +566,6 @@ class AdminController extends MY_Controller
     {
         parent::__construct();
 
-        $this->cekGroup([1,2]);
+        $this->cekGroup([1, 2]);
     }
 }
