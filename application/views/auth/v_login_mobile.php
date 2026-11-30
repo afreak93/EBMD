@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="utf-8" />
     <title>Login | E-BMD Mobile</title>
@@ -45,7 +46,8 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        html, body {
+        html,
+        body {
             height: 100%;
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: var(--bg-top);
@@ -167,7 +169,7 @@
             width: 104px;
             height: 104px;
             border-radius: 24px;
-            background: linear-gradient(155deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05));
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
             border: 1px solid rgba(255, 255, 255, 0.24);
             backdrop-filter: blur(10px);
             box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
@@ -210,11 +212,37 @@
             box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
         }
 
-        .m-chip i { font-size: 12px; }
-        .m-chip.c1 { top: 8px; left: 6px; color: #6ee7b7; animation: floatChipA 4.6s ease-in-out infinite; }
-        .m-chip.c2 { top: 12px; right: 6px; color: #7dd3fc; animation: floatChipB 5.1s ease-in-out infinite; }
-        .m-chip.c3 { bottom: 8px; left: 10px; color: #fcd34d; animation: floatChipB 5.4s ease-in-out infinite; }
-        .m-chip.c4 { bottom: 10px; right: 10px; color: #ddd6fe; animation: floatChipA 4.8s ease-in-out infinite; }
+        .m-chip i {
+            font-size: 12px;
+        }
+
+        .m-chip.c1 {
+            top: 8px;
+            left: 6px;
+            color: #6ee7b7;
+            animation: floatChipA 4.6s ease-in-out infinite;
+        }
+
+        .m-chip.c2 {
+            top: 12px;
+            right: 6px;
+            color: #7dd3fc;
+            animation: floatChipB 5.1s ease-in-out infinite;
+        }
+
+        .m-chip.c3 {
+            bottom: 8px;
+            left: 10px;
+            color: #fcd34d;
+            animation: floatChipB 5.4s ease-in-out infinite;
+        }
+
+        .m-chip.c4 {
+            bottom: 10px;
+            right: 10px;
+            color: #ddd6fe;
+            animation: floatChipA 4.8s ease-in-out infinite;
+        }
 
         .m-hero-title {
             position: relative;
@@ -423,11 +451,11 @@
             transition: transform 0.22s ease;
         }
 
-        .m-switch input:checked + .m-slider {
+        .m-switch input:checked+.m-slider {
             background: #0b4f78;
         }
 
-        .m-switch input:checked + .m-slider::before {
+        .m-switch input:checked+.m-slider::before {
             transform: translateX(19px);
         }
 
@@ -505,38 +533,99 @@
 
         /* ================= KEYFRAMES ================= */
         @keyframes floatY {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-7px); }
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-7px);
+            }
         }
+
         @keyframes floatChipA {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-5px); }
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-5px);
+            }
         }
+
         @keyframes floatChipB {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(5px); }
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(5px);
+            }
         }
+
         @keyframes scanY {
-            0% { top: 8%; opacity: 0; }
-            15% { opacity: 1; }
-            85% { opacity: 1; }
-            100% { top: 90%; opacity: 0; }
+            0% {
+                top: 8%;
+                opacity: 0;
+            }
+
+            15% {
+                opacity: 1;
+            }
+
+            85% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 90%;
+                opacity: 0;
+            }
         }
+
         @keyframes spinSlow {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
         }
+
         @keyframes pulseDot {
-            0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
-            70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+            0% {
+                box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 7px rgba(52, 211, 153, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+            }
         }
+
         @keyframes sheetRise {
-            from { opacity: 0; transform: translateY(24px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
     </style>
 </head>
+
 <body>
     <main class="mobile-app">
         <!-- MOBILE HERO + ANIMASI BMD -->
@@ -556,15 +645,15 @@
                 <div class="m-hub">
                     <div class="m-scan"></div>
                     <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M60 14L102 36V84L60 106L18 84V36L60 14Z" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="2.2"/>
-                        <rect x="44" y="42" width="32" height="38" rx="4" fill="#0F294A" stroke="#FBBF24" stroke-width="2.2"/>
-                        <rect x="51" y="50" width="6" height="6" rx="1" fill="#38BDF8"/>
-                        <rect x="63" y="50" width="6" height="6" rx="1" fill="#38BDF8"/>
-                        <rect x="51" y="61" width="6" height="6" rx="1" fill="#FBBF24"/>
-                        <rect x="63" y="61" width="6" height="6" rx="1" fill="#34D399"/>
-                        <rect x="56" y="71" width="8" height="9" rx="1" fill="#38BDF8"/>
-                        <circle cx="88" cy="34" r="12" fill="#10B981" stroke="#07162B" stroke-width="2.5"/>
-                        <path d="M83.5 34L86.7 37.2L93 30.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M60 14L102 36V84L60 106L18 84V36L60 14Z" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-width="2.2" />
+                        <rect x="44" y="42" width="32" height="38" rx="4" fill="#0F294A" stroke="#FBBF24" stroke-width="2.2" />
+                        <rect x="51" y="50" width="6" height="6" rx="1" fill="#38BDF8" />
+                        <rect x="63" y="50" width="6" height="6" rx="1" fill="#38BDF8" />
+                        <rect x="51" y="61" width="6" height="6" rx="1" fill="#FBBF24" />
+                        <rect x="63" y="61" width="6" height="6" rx="1" fill="#34D399" />
+                        <rect x="56" y="71" width="8" height="9" rx="1" fill="#38BDF8" />
+                        <circle cx="88" cy="34" r="12" fill="#10B981" stroke="#07162B" stroke-width="2.5" />
+                        <path d="M83.5 34L86.7 37.2L93 30.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                 </div>
 
@@ -583,52 +672,52 @@
             <div class="sheet-handle" aria-hidden="true"></div>
 
             <?= form_open(site_url('auth/login_action'), 'class="login-form"', ''); ?>
-                <div class="sheet-head">
-                    <h2>Masuk Akun</h2>
-                    <p>Gunakan email dan password terdaftar Anda.</p>
-                </div>
+            <div class="sheet-head">
+                <h2>Masuk Akun</h2>
+                <p>Gunakan email dan password terdaftar Anda.</p>
+            </div>
 
-                <?php if ($this->session->flashdata('message')): ?>
+            <?php if ($this->session->flashdata('message')): ?>
                 <div class="flash-box">
                     <?php echo $this->session->flashdata('message'); ?>
                 </div>
-                <?php endif; ?>
+            <?php endif; ?>
 
-                <div class="m-form">
-                    <div class="form-group">
-                        <label class="m-label" for="m_identity">Email / Username</label>
-                        <div class="m-input-box">
-                            <i class="fa fa-envelope-o m-icon"></i>
-                            <input id="m_identity" class="m-input" type="text" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="Masukkan email anda" name="identity" required />
-                        </div>
+            <div class="m-form">
+                <div class="form-group">
+                    <label class="m-label" for="m_identity">Email / Username</label>
+                    <div class="m-input-box">
+                        <i class="fa fa-envelope-o m-icon"></i>
+                        <input id="m_identity" class="m-input" type="text" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="Masukkan email anda" name="identity" required />
                     </div>
-
-                    <div class="form-group">
-                        <label class="m-label" for="m_password">Password</label>
-                        <div class="m-input-box">
-                            <i class="fa fa-key m-icon"></i>
-                            <input id="m_password" class="m-input" type="password" autocomplete="current-password" placeholder="Masukkan password anda" name="password" required />
-                            <button type="button" class="m-eye" id="mTogglePass" aria-label="Tampilkan password">
-                                <i class="fa fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="m-remember-row">
-                        <label class="m-switch-label">
-                            <span class="m-switch">
-                                <input type="checkbox" name="remember" value="1" />
-                                <span class="m-slider"></span>
-                            </span>
-                            <span>Ingat saya</span>
-                        </label>
-                    </div>
-
-                    <button type="submit" class="m-btn-login">
-                        <span>Masuk</span>
-                        <i class="fa fa-arrow-right"></i>
-                    </button>
                 </div>
+
+                <div class="form-group">
+                    <label class="m-label" for="m_password">Password</label>
+                    <div class="m-input-box">
+                        <i class="fa fa-key m-icon"></i>
+                        <input id="m_password" class="m-input" type="password" autocomplete="current-password" placeholder="Masukkan password anda" name="password" required />
+                        <button type="button" class="m-eye" id="mTogglePass" aria-label="Tampilkan password">
+                            <i class="fa fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="m-remember-row">
+                    <label class="m-switch-label">
+                        <span class="m-switch">
+                            <input type="checkbox" name="remember" value="1" />
+                            <span class="m-slider"></span>
+                        </span>
+                        <span>Ingat saya</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="m-btn-login">
+                    <span>Masuk</span>
+                    <i class="fa fa-arrow-right"></i>
+                </button>
+            </div>
             <?= form_close(); ?>
 
             <div class="m-kib-scroller" aria-label="Kategori Barang Milik Daerah">
@@ -690,7 +779,9 @@
                 } else if (typeof toastr !== 'undefined') {
                     toastr[type === 'success' ? 'success' : 'error'](cleanMsg);
                     if (type === 'success' && redirectUrl) {
-                        setTimeout(function() { window.location.replace(redirectUrl); }, 900);
+                        setTimeout(function() {
+                            window.location.replace(redirectUrl);
+                        }, 900);
                     }
                 } else {
                     alert(cleanMsg);
@@ -751,4 +842,5 @@
         })(jQuery);
     </script>
 </body>
+
 </html>

@@ -1384,52 +1384,63 @@ function getDataDashboardPanenDoc()
     function getDataPerpanjanganStnk() 
     {
         $order  = $this->input->post('order');
-        $length = $this->input->post('length');
-        $start  = $this->input->post('start');
+        $length = (int) $this->input->post('length');
+        $start  = (int) $this->input->post('start');
 
-        $result['draw'] = $this->input->post('draw');
+        if ($start < 0) {
+            $start = 0;
+        }
+        if ($length <= 0) {
+            $length = 20;
+        }
+
+        $result['draw'] = (int) $this->input->post('draw');
         
-        $dataOrder = array();
-        $where     = array();
-
-        $i = 0;
-       
-        $dataOrder[$i++] = 'nama_alat_angkutan';
-        $dataOrder[$i++] = 'merk'; 
+        $dataOrder = array(
+            0 => 'nama_alat_angkutan',
+            1 => 'merk',
+            2 => 'tipe',
+            3 => 'nomor_polisi',
+            4 => 'nama_pegawai',
+            5 => 'tgl_stnk_tahunan',
+            6 => 'tgl_stnk_lima_tahunan',
+        );
+        $where = array();
 
         $q = "SELECT * from v_perpanjangan_stnk ";
 
-           $lokasi = $this->jwt->wilayah_id;
-            if($lokasi<>'1'){
-                 $where[] = " kode_lokasi = ". $lokasi;
-            }
+        $lokasi = $this->jwt->wilayah_id;
+        if ($lokasi != '1') {
+            $where[] = " kode_lokasi = " . $this->db->escape($lokasi);
+        }
         
-        if( !empty($this->input->post('fsearch')) )
-        {
-            $where[] = " LOWER(nomor_polisi) LIKE '%".strtolower($this->input->post('fsearch'))."%'";
+        $fsearch = trim((string) $this->input->post('fsearch'));
+        if ($fsearch !== '') {
+            $kw = $this->db->escape_like_str(strtolower($fsearch));
+            $where[] = " (LOWER(nomor_polisi) LIKE '%{$kw}%' OR LOWER(nama_alat_angkutan) LIKE '%{$kw}%' OR LOWER(merk) LIKE '%{$kw}%' OR LOWER(nama_pegawai) LIKE '%{$kw}%')";
         }
 
-        $q .= " ";
-
-        if ( count($where) > 0 ) 
-        {
-            $where = implode(' AND ', $where);
-            $q .= " WHERE $where"; 
+        $fstatus = trim((string) $this->input->post('fstatus'));
+        if ($fstatus === 'danger') {
+            $where[] = " (selisih_tahunan >= 0 OR selisih_lima_tahunan >= 0)";
+        } elseif ($fstatus === 'warning') {
+            $where[] = " (selisih_tahunan < 0 AND selisih_lima_tahunan < 0)";
         }
-         
+
+        if (count($where) > 0) {
+            $q .= " WHERE " . implode(' AND ', $where);
+        }
 
         $result['total_rows'] = $this->db->query($q)->num_rows();
 
-        if ($order)
-        {
-            $q .= " ORDER BY ". $dataOrder[$order[0]['column']] ." ". $order[0]['dir'];
-        }
-        else
-        {
+        if (is_array($order) && isset($order[0]['column']) && isset($dataOrder[$order[0]['column']])) {
+            $dir = (isset($order[0]['dir']) && strtolower($order[0]['dir']) === 'desc') ? 'DESC' : 'ASC';
+            $q .= " ORDER BY " . $dataOrder[$order[0]['column']] . " " . $dir;
+        } else {
             $q .= " ORDER BY selisih_tahunan ASC ";
         }
 
-        $q .= " LIMIT $start , $length ";
+        $q .= " LIMIT {$start}, {$length} ";
 
         $result['rows'] = $this->db->query($q)->result();
 

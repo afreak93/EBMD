@@ -1179,40 +1179,47 @@ $pct_e = $val_total > 0 ? round(($val_e / $val_total) * 100, 1) : 0;
         var csrfHash = '<?= $this->security->get_csrf_hash() ?>';
 
         // ========================================================
-        // 1. Inisialisasi DataTable untuk Layar Desktop
+        // 1. Inisialisasi DataTable HANYA untuk Layar Desktop (> 767px)
         // ========================================================
-        var datatableAjax = new Datatable();
-        datatableAjax.setDefaultParam(csrfName, csrfHash);
-        datatableAjax.init({
-            src: $("#tableDataAlatAngkutan"),
-            dataTable: {
-                "ajax": {
-                    "url": "<?php echo site_url('dashboard/getDatatablePerpanjanganStnk/') ?>"
-                },
-                "order": [
-                    [1, "asc"]
-                ],
-                "columnDefs": [
-                    {
-                        targets: [3, 5, 6, 7],
-                        className: 'dt-body-center',
-                        orderable: true
+        var desktopTableInitialized = false;
+        function initDesktopTable() {
+            if (desktopTableInitialized || $(window).width() <= 767) return;
+            desktopTableInitialized = true;
+
+            var datatableAjax = new Datatable();
+            datatableAjax.setDefaultParam(csrfName, csrfHash);
+            datatableAjax.init({
+                src: $("#tableDataAlatAngkutan"),
+                dataTable: {
+                    "ajax": {
+                        "url": "<?php echo site_url('dashboard/getDatatablePerpanjanganStnk/') ?>"
                     },
-                    {
-                        targets: [4],
-                        className: 'dt-body-left',
-                        orderable: true
-                    },
-                    {
-                        targets: [0],
-                        orderable: false
-                    },
-                    { responsivePriority: 0, targets: 0 },
-                    { responsivePriority: 1, targets: 4 },
-                    { responsivePriority: 5, targets: -2 }
-                ],
-            }
-        });
+                    "order": [
+                        [1, "asc"]
+                    ],
+                    "columnDefs": [
+                        {
+                            targets: [3, 5, 6, 7],
+                            className: 'dt-body-center',
+                            orderable: true
+                        },
+                        {
+                            targets: [4],
+                            className: 'dt-body-left',
+                            orderable: true
+                        },
+                        {
+                            targets: [0],
+                            orderable: false
+                        },
+                        { responsivePriority: 0, targets: 0 },
+                        { responsivePriority: 1, targets: 4 },
+                        { responsivePriority: 5, targets: -2 }
+                    ],
+                }
+            });
+        }
+        initDesktopTable();
 
         // ========================================================
         // 2. Inisialisasi Grafik Chart.js
@@ -1384,10 +1391,10 @@ $pct_e = $val_total > 0 ? round(($val_e / $val_total) * 100, 1) : 0;
                     $('#mobileTotalCount').text(mobileTotal);
 
                     if (rows.length === 0) {
+                        mobileHasMore = false;
                         if (mobileStart === 0) {
                             $('#mobileEmptyState').show();
                         } else {
-                            mobileHasMore = false;
                             $('#mobileEndNotice').show();
                             $('#mobileEndTotal').text($('#mobileVehicleList .mobile-v-card').length);
                         }
@@ -1452,32 +1459,59 @@ $pct_e = $val_total > 0 ? round(($val_e / $val_total) * 100, 1) : 0;
                 },
                 error: function() {
                     mobileLoading = false;
+                    mobileHasMore = false;
                     $('#mobileSpinner').hide();
                     $('#btnManualLoadMore').show().html('<i class="fa fa-refresh"></i> Gagal memuat. Ketuk untuk coba lagi.');
                 }
             });
         }
 
-        // Inisialisasi awal feed mobile
-        loadMobileStnkData(true);
+        // Inisialisasi awal feed mobile HANYA jika di layar mobile (<= 767px)
+        var mobileFeedInitialized = false;
+        function initMobileFeed() {
+            if (mobileFeedInitialized || $(window).width() > 767) return;
+            mobileFeedInitialized = true;
+            loadMobileStnkData(true);
+        }
+        initMobileFeed();
 
-        // Infinite Scroll Handler (Saat user scroll ke bawah)
-        $(window).on('scroll resize', function() {
-            if ($(window).width() > 767) return;
-            if (!mobileHasMore || mobileLoading) return;
-
-            var scrollTop = $(window).scrollTop();
-            var windowHeight = $(window).height();
-            var documentHeight = $(document).height();
-
-            // Ketika jarak scroll tersisa < 350px dari bawah layar
-            if (scrollTop + windowHeight >= documentHeight - 350) {
-                loadMobileStnkData(false);
+        // Saat ukuran layar berubah antara desktop & mobile, inisialisasi sekali saja
+        $(window).on('resize', function() {
+            if ($(window).width() <= 767) {
+                initMobileFeed();
+            } else {
+                initDesktopTable();
             }
         });
 
-        // Trigger Tombol Manual Load More
+        // Infinite Scroll Handler (Hanya saat scroll, tidak pada resize address bar HP)
+        var scrollThrottle = null;
+        $(window).on('scroll', function() {
+            if ($(window).width() > 767) return;
+            if (!mobileHasMore || mobileLoading) return;
+
+            if (scrollThrottle) return;
+            scrollThrottle = setTimeout(function() {
+                scrollThrottle = null;
+                if (!mobileHasMore || mobileLoading) return;
+
+                var scrollTop = $(window).scrollTop();
+                if (scrollTop < 100) return;
+
+                var sentinel = document.getElementById('mobileScrollSentinel');
+                if (sentinel) {
+                    var rect = sentinel.getBoundingClientRect();
+                    if (rect.top <= window.innerHeight + 200) {
+                        loadMobileStnkData(false);
+                    }
+                }
+            }, 200);
+        });
+
+        // Trigger Tombol Manual Load More (termasuk retry jika sempat gagal)
         $('#btnManualLoadMore').on('click', function() {
+            mobileHasMore = true;
+            $(this).html('<i class="fa fa-chevron-down"></i> Muat 20 Kendaraan Lagi');
             loadMobileStnkData(false);
         });
 

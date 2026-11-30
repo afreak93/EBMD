@@ -506,7 +506,7 @@ class Dashboard extends MY_Controller
         $records["data"] = array();
 
         $t = $this->DashboardModel->getDataPerpanjanganStnk();
-        $i = $this->input->get_post('start') + 1;
+        $i = (int) $this->input->get_post('start') + 1;
 
         if ( $t['rows'] ) 
         {
