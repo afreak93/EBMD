@@ -57,7 +57,7 @@
                             </a>
                             <ul class="sub-menu">
                             <?php foreach ($submenu->result() as $sub) { 
-                                $active_main = ($this->router->fetch_class()==$sub->link) ? 'active open' : '' ;
+                                $active_main = (strtolower($this->router->fetch_class())==strtolower($sub->link)) ? 'active open' : '' ;
                                 ?>
                                 <li class="nav-item <?= $active_main ?> ">
                                     <a href="<?php echo site_url($sub->link)  ?>" class="nav-link ">

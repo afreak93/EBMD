@@ -250,6 +250,28 @@ class Mobile extends MY_Controller
                     'keterangan'      => 'Keterangan',
                 ),
             ),
+            'alat_kedokteran' => array(
+                'kib'         => 'KIB B',
+                'title'       => 'Alat Kedokteran',
+                'icon'        => 'fa-medkit',
+                'color'       => '#2563eb',
+                'bg'          => '#eff6ff',
+                'table'       => 'data_alat_kedokteran',
+                'pk'          => 'id_data_alat_kedokteran',
+                'code_col'    => 'kode_alat_kedokteran',
+                'name_col'    => 'nama_alat_kedokteran',
+                'sub_col'     => 'merk',
+                'search_cols' => array('kode_alat_kedokteran', 'nama_alat_kedokteran', 'no_register', 'merk', 'tipe'),
+                'details'     => array(
+                    'no_register'     => 'No. Register',
+                    'merk'            => 'Merk',
+                    'tipe'            => 'Tipe',
+                    'bahan'           => 'Bahan',
+                    'tahun_perolehan' => 'Tahun Perolehan',
+                    'asal_usul'       => 'Asal Usul',
+                    'keterangan'      => 'Keterangan',
+                ),
+            ),
             'alat_besar' => array(
                 'kib'         => 'KIB B',
                 'title'       => 'Alat Besar',
@@ -625,11 +647,11 @@ class Mobile extends MY_Controller
         }
 
         $cfg        = $registry[$jenis];
-        $id         = (int) $this->input->post('id');
+        $id         = trim((string) $this->input->post('id'));
         $pegawai_id = (int) $this->input->post('pegawai_id');
         $wilayahId  = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
 
-        if ($id <= 0 || $pegawai_id <= 0) {
+        if ($id === '' || $pegawai_id <= 0) {
             $this->output->set_content_type('application/json')->set_output(json_encode(array(
                 'success' => false,
                 'message' => 'Pilih pegawai terlebih dahulu.',
@@ -721,11 +743,11 @@ class Mobile extends MY_Controller
         }
 
         $cfg        = $registry[$jenis];
-        $id         = (int) $this->input->post('id');
+        $id         = trim((string) $this->input->post('id'));
         $ruangan_id = (int) $this->input->post('ruangan_id');
         $wilayahId  = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
 
-        if ($id <= 0 || $ruangan_id <= 0) {
+        if ($id === '' || $ruangan_id <= 0) {
             $this->output->set_content_type('application/json')->set_output(json_encode(array(
                 'success' => false,
                 'message' => 'Pilih ruangan terlebih dahulu.',

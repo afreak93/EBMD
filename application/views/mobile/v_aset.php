@@ -164,6 +164,7 @@ function fmt_rp_aset($num)
             <a href="<?= site_url('mobile/aset_list/kendaraan') ?>" class="kcf-chip"><i class="fa fa-car"></i> Kendaraan</a>
             <a href="<?= site_url('mobile/aset_list/komputer') ?>" class="kcf-chip"><i class="fa fa-laptop"></i> Komputer</a>
             <a href="<?= site_url('mobile/aset_list/alat_kantor') ?>" class="kcf-chip"><i class="fa fa-print"></i> Alat Kantor</a>
+            <a href="<?= site_url('mobile/aset_list/alat_kedokteran') ?>" class="kcf-chip"><i class="fa fa-medkit"></i> Alat Kedokteran</a>
             <a href="<?= site_url('mobile/aset_list/alat_besar') ?>" class="kcf-chip"><i class="fa fa-cogs"></i> Alat Besar</a>
         </div>
     </article>

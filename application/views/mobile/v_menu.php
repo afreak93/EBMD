@@ -144,6 +144,17 @@ $user_phone = isset($user_info->phone) && $user_info->phone !== '' ? $user_info-
 </div>
 
 <div class="menu-group">
+    <a href="<?= site_url('mobile/aset_list/alat_kedokteran') ?>" class="menu-row">
+        <div class="menu-row-left">
+            <div class="mr-icon" style="background:#eff6ff; color:#2563eb;"><i class="fa fa-medkit"></i></div>
+            <div>
+                <div class="mr-title">Alat Kedokteran</div>
+                <div class="mr-sub">Daftar, pemegang &amp; ruangan (KIB B)</div>
+            </div>
+        </div>
+        <i class="fa fa-angle-right"></i>
+    </a>
+
     <a href="<?= site_url('CekBarang') ?>" class="menu-row">
         <div class="menu-row-left">
             <div class="mr-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa fa-qrcode"></i></div>
