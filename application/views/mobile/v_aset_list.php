@@ -595,6 +595,221 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         border-top-color: #6ee7b7;
     }
 
+    /* ================= KENDARAAN MEDIA & QR (MOBILE) ================= */
+    .al-veh-thumbs {
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .al-thumb-item {
+        width: 56px;
+        height: 42px;
+        border-radius: 9px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        color: #94a3b8;
+        font-weight: 700;
+        flex-shrink: 0;
+        position: relative;
+    }
+
+    .al-thumb-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .al-thumb-tag {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(7, 22, 43, 0.72);
+        color: #ffffff;
+        font-size: 8.5px;
+        text-align: center;
+        padding: 1px 2px;
+        font-weight: 700;
+    }
+
+    .al-media-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .al-mpill {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: #f1f5f9;
+        color: #94a3b8;
+    }
+
+    .al-mpill.ok {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .bs-media-box {
+        margin: 0 0 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    .bs-media-title {
+        font-size: 11px;
+        font-weight: 800;
+        color: #334155;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .bs-photo-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+
+    .bs-photo-slot {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 7px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .bs-photo-preview {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 8px;
+        background: #f1f5f9;
+        border: 1px dashed #cbd5e1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #94a3b8;
+        font-size: 10px;
+        text-decoration: none;
+    }
+
+    .bs-photo-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .bs-photo-lbl {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #334155;
+    }
+
+    .bs-cam-btn {
+        width: 100%;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 4px;
+        background: #0b2d52;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 10.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .bs-cam-btn:disabled {
+        opacity: 0.6;
+    }
+
+    .bs-qr-box {
+        margin: 0 0 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .bs-qr-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .bs-qr-thumb {
+        width: 64px;
+        height: 64px;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid #fcd34d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+        color: #d97706;
+        font-size: 24px;
+        text-decoration: none;
+    }
+
+    .bs-qr-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        padding: 3px;
+    }
+
+    .bs-qr-btn {
+        border: none;
+        border-radius: 10px;
+        padding: 9px 12px;
+        background: #d97706;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+    }
+
+    .bs-qr-btn:disabled {
+        opacity: 0.6;
+    }
+
     @keyframes bsSlideUp {
         from { transform: translateY(30px); opacity: 0.6; }
         to { transform: translateY(0); opacity: 1; }
@@ -674,6 +889,64 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             <strong id="bsPrice">Rp 0</strong>
         </div>
 
+        <?php if ($jenis === 'kendaraan'): ?>
+        <!-- FOTO KENDARAAN, STNK, BPKB + AMBIL FOTO -->
+        <div class="bs-media-box">
+            <div class="bs-media-title"><i class="fa fa-camera"></i> Foto Kendaraan &amp; Dokumen</div>
+            <div class="bs-photo-grid">
+                <div class="bs-photo-slot">
+                    <a id="bsPrevBarang" href="javascript:;" target="_blank" class="bs-photo-preview">
+                        <i class="fa fa-car" style="font-size:18px; margin-bottom:2px;"></i>
+                        <span>Kosong</span>
+                    </a>
+                    <span class="bs-photo-lbl">Kendaraan</span>
+                    <button type="button" class="bs-cam-btn" data-upload-field="gambar_barang">
+                        <i class="fa fa-camera"></i> <span class="cam-txt">Foto</span>
+                    </button>
+                </div>
+
+                <div class="bs-photo-slot">
+                    <a id="bsPrevStnk" href="javascript:;" target="_blank" class="bs-photo-preview">
+                        <i class="fa fa-id-card-o" style="font-size:18px; margin-bottom:2px;"></i>
+                        <span>Kosong</span>
+                    </a>
+                    <span class="bs-photo-lbl">STNK</span>
+                    <button type="button" class="bs-cam-btn" data-upload-field="gambar_stnk">
+                        <i class="fa fa-camera"></i> <span class="cam-txt">Foto</span>
+                    </button>
+                </div>
+
+                <div class="bs-photo-slot">
+                    <a id="bsPrevBpkb" href="javascript:;" target="_blank" class="bs-photo-preview">
+                        <i class="fa fa-book" style="font-size:18px; margin-bottom:2px;"></i>
+                        <span>Kosong</span>
+                    </a>
+                    <span class="bs-photo-lbl">BPKB</span>
+                    <button type="button" class="bs-cam-btn" data-upload-field="gambar_bpkb">
+                        <i class="fa fa-camera"></i> <span class="cam-txt">Foto</span>
+                    </button>
+                </div>
+            </div>
+            <input type="file" id="vehPhotoInput" accept="image/*" capture="environment" style="display:none;" />
+        </div>
+
+        <!-- QR CODE KENDARAAN -->
+        <div class="bs-qr-box">
+            <div class="bs-qr-left">
+                <a id="bsQrThumb" href="javascript:;" target="_blank" class="bs-qr-thumb" title="Lihat QR Code">
+                    <i class="fa fa-qrcode"></i>
+                </a>
+                <div>
+                    <div style="font-size:11px; font-weight:800; color:#b45309; text-transform:uppercase;">QR Code Aset</div>
+                    <div id="bsQrStatus" style="font-size:12px; color:#78350f; margin-top:2px;">Belum dibuat</div>
+                </div>
+            </div>
+            <button type="button" id="btnGenQr" class="bs-qr-btn">
+                <i class="fa fa-qrcode"></i> <span>Buat QR</span>
+            </button>
+        </div>
+        <?php endif; ?>
+
         <!-- PEMEGANG ASET (PEGAWAI) + EDIT -->
         <div class="bs-holder-box">
             <div class="bs-holder-top">
@@ -747,6 +1020,32 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         var pegSearchTimer = null;
         var selectedRuanganId = 0;
         var roomSearchTimer = null;
+        var isKendaraan = <?= $jenis === 'kendaraan' ? 'true' : 'false' ?>;
+        var activeUploadField = '';
+
+        function renderPhotoSlot($el, url, iconClass) {
+            if (url) {
+                $el.attr('href', url).attr('target', '_blank')
+                    .html('<img src="' + url + '" alt="Foto" />');
+            } else {
+                $el.attr('href', 'javascript:;').removeAttr('target')
+                    .html('<i class="fa ' + iconClass + '" style="font-size:18px; margin-bottom:2px;"></i><span>Kosong</span>');
+            }
+        }
+
+        function renderQrSlot(url, code) {
+            if (url) {
+                $('#bsQrThumb').attr('href', url).attr('target', '_blank')
+                    .html('<img src="' + url + '" alt="QR Code" />');
+                $('#bsQrStatus').text('Siap · Ketuk gambar untuk perbesar');
+                $('#btnGenQr span').text('Perbarui QR');
+            } else {
+                $('#bsQrThumb').attr('href', 'javascript:;').removeAttr('target')
+                    .html('<i class="fa fa-qrcode"></i>');
+                $('#bsQrStatus').text('Belum dibuat (' + (code || '-') + ')');
+                $('#btnGenQr span').text('Buat QR');
+            }
+        }
 
         function esc(str) {
             return $('<div>').text(str == null ? '' : String(str)).html();
@@ -806,6 +1105,13 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             $('#bsRoomPickerPanel').hide();
             $('#btnSaveHolder').prop('disabled', selectedPegawaiId <= 0);
             $('#btnSaveRoom').prop('disabled', selectedRuanganId <= 0);
+
+            if (isKendaraan) {
+                renderPhotoSlot($('#bsPrevBarang'), item.img_barang, 'fa-car');
+                renderPhotoSlot($('#bsPrevStnk'), item.img_stnk, 'fa-id-card-o');
+                renderPhotoSlot($('#bsPrevBpkb'), item.img_bpkb, 'fa-book');
+                renderQrSlot(item.img_qr, item.code);
+            }
 
             var rowsHtml = '';
             var details = item.details || [];
@@ -1060,6 +1366,172 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             });
         });
 
+        if (isKendaraan) {
+            // Trigger kamera / galeri untuk upload foto kendaraan, STNK, atau BPKB
+            $('.bs-cam-btn').on('click', function() {
+                activeUploadField = $(this).data('upload-field');
+                $('#vehPhotoInput').val('').trigger('click');
+            });
+
+            $('#vehPhotoInput').on('change', function() {
+                var file = this.files && this.files[0];
+                var item = itemCache[activeItemIdx];
+                if (!file || !item || !activeUploadField) return;
+
+                var $btn = $('.bs-cam-btn[data-upload-field="' + activeUploadField + '"]');
+                var origHtml = $btn.html();
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+
+                var fd = new FormData();
+                fd.append('id', item.id);
+                fd.append('field', activeUploadField);
+                fd.append('photo', file);
+                fd.append(csrfName, csrfHash);
+
+                $.ajax({
+                    url: '<?= site_url('mobile/uploadKendaraanFoto') ?>',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: fd,
+                    processData: false,
+                    contentType: false,
+                    success: function(res) {
+                        if (res && res.success) {
+                            if (activeUploadField === 'gambar_barang') {
+                                item.img_barang = res.url;
+                                renderPhotoSlot($('#bsPrevBarang'), res.url, 'fa-car');
+                            } else if (activeUploadField === 'gambar_stnk') {
+                                item.img_stnk = res.url;
+                                renderPhotoSlot($('#bsPrevStnk'), res.url, 'fa-id-card-o');
+                            } else if (activeUploadField === 'gambar_bpkb') {
+                                item.img_bpkb = res.url;
+                                renderPhotoSlot($('#bsPrevBpkb'), res.url, 'fa-book');
+                            }
+
+                            // Perbarui indikator di kartu daftar
+                            var $card = $('#alFeed .al-card[data-idx="' + activeItemIdx + '"]');
+                            if ($card.length) {
+                                $card.find('.al-veh-media-wrap').html(buildVehicleCardMedia(item));
+                            }
+
+                            if (typeof swal === 'function') {
+                                swal({
+                                    title: 'Berhasil!',
+                                    text: res.message || 'Foto berhasil diunggah.',
+                                    type: 'success',
+                                    timer: 1300,
+                                    showConfirmButton: false
+                                });
+                            }
+                        } else {
+                            if (typeof swal === 'function') {
+                                swal({
+                                    title: 'Gagal Upload',
+                                    text: (res && res.message) ? res.message : 'Gagal mengunggah foto.',
+                                    type: 'error',
+                                    confirmButtonColor: '#0b2d52'
+                                });
+                            }
+                        }
+                    },
+                    error: function() {
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: 'Error',
+                                text: 'Gagal mengunggah foto ke server.',
+                                type: 'error',
+                                confirmButtonColor: '#0b2d52'
+                            });
+                        }
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html(origHtml);
+                    }
+                });
+            });
+
+            // Buat / Perbarui QR Code kendaraan
+            $('#btnGenQr').on('click', function() {
+                var item = itemCache[activeItemIdx];
+                if (!item) return;
+
+                var $btn = $(this);
+                var origHtml = $btn.html();
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Proses...');
+
+                var payload = { id: item.id };
+                payload[csrfName] = csrfHash;
+
+                $.ajax({
+                    url: '<?= site_url('mobile/generateKendaraanQr') ?>',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: payload,
+                    success: function(res) {
+                        if (res && res.success) {
+                            item.img_qr = res.url;
+                            renderQrSlot(res.url, res.code);
+                            var $card = $('#alFeed .al-card[data-idx="' + activeItemIdx + '"]');
+                            if ($card.length) {
+                                $card.find('.al-veh-media-wrap').html(buildVehicleCardMedia(item));
+                            }
+                            if (typeof swal === 'function') {
+                                swal({
+                                    title: 'QR Code Dibuat!',
+                                    text: res.message || 'QR Code berhasil dibuat.',
+                                    type: 'success',
+                                    timer: 1300,
+                                    showConfirmButton: false
+                                });
+                            }
+                        } else {
+                            if (typeof swal === 'function') {
+                                swal({
+                                    title: 'Gagal',
+                                    text: (res && res.message) ? res.message : 'Gagal membuat QR Code.',
+                                    type: 'error',
+                                    confirmButtonColor: '#0b2d52'
+                                });
+                            }
+                        }
+                    },
+                    error: function() {
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: 'Error',
+                                text: 'Terjadi kesalahan saat membuat QR Code.',
+                                type: 'error',
+                                confirmButtonColor: '#0b2d52'
+                            });
+                        }
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html(origHtml);
+                    }
+                });
+            });
+        }
+
+        function buildVehicleCardMedia(v) {
+            var thumbBarang = v.img_barang
+                ? '<div class="al-thumb-item"><img src="' + esc(v.img_barang) + '" alt="Kendaraan" /><span class="al-thumb-tag">Unit</span></div>'
+                : '<div class="al-thumb-item"><i class="fa fa-car"></i><span class="al-thumb-tag">Unit</span></div>';
+            var thumbStnk = v.img_stnk
+                ? '<div class="al-thumb-item"><img src="' + esc(v.img_stnk) + '" alt="STNK" /><span class="al-thumb-tag">STNK</span></div>'
+                : '<div class="al-thumb-item"><i class="fa fa-id-card-o"></i><span class="al-thumb-tag">STNK</span></div>';
+
+            return '<div class="al-veh-thumbs">'
+                + thumbBarang
+                + thumbStnk
+                + '<div class="al-media-pills">'
+                    + '<span class="al-mpill ' + (v.img_barang ? 'ok' : '') + '"><i class="fa ' + (v.img_barang ? 'fa-check' : 'fa-camera') + '"></i> Foto</span>'
+                    + '<span class="al-mpill ' + (v.img_stnk ? 'ok' : '') + '"><i class="fa ' + (v.img_stnk ? 'fa-check' : 'fa-camera') + '"></i> STNK</span>'
+                    + '<span class="al-mpill ' + (v.img_bpkb ? 'ok' : '') + '"><i class="fa ' + (v.img_bpkb ? 'fa-check' : 'fa-camera') + '"></i> BPKB</span>'
+                    + '<span class="al-mpill ' + (v.img_qr ? 'ok' : '') + '"><i class="fa fa-qrcode"></i> QR</span>'
+                + '</div>'
+            + '</div>';
+        }
+
         function fetchAset(reset) {
             if (reset) {
                 start = 0;
@@ -1120,6 +1592,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                                 + '<span><i class="fa fa-user-o"></i> <span class="al-holder-text">' + esc(v.pegawai_nama) + '</span></span>'
                                 + '<span class="al-room-tag"><i class="fa fa-building-o"></i> <span class="al-room-text">' + esc(v.ruangan_nama) + '</span></span>'
                             + '</div>'
+                            + (isKendaraan ? '<div class="al-veh-media-wrap">' + buildVehicleCardMedia(v) + '</div>' : '')
                             + '<div class="al-card-foot">'
                                 + '<span class="al-price">' + esc(v.nilai_fmt) + '</span>'
                                 + '<span class="al-detail-hint">Detail <i class="fa fa-angle-right"></i></span>'
