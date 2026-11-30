@@ -634,8 +634,24 @@
             <button type="button" id="psClose" class="ps-close" aria-label="Tutup">&times;</button>
         </div>
 
-        <form id="pegMobileForm">
+        <form id="pegMobileForm" enctype="multipart/form-data">
             <input type="hidden" id="pm_id" name="id_pegawai" value="" />
+
+            <!-- Foto Pegawai -->
+            <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px; padding:10px 12px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0;">
+                <div id="pmFotoPreview" class="pd-avatar-lg" style="width:56px; height:56px; border-radius:14px; font-size:20px;">
+                    <i class="fa fa-user"></i>
+                </div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-size:12px; font-weight:800; color:#0f172a;">Foto Pegawai</div>
+                    <div style="font-size:11px; color:#64748b; margin-top:2px;">JPG / PNG / WEBP (opsional)</div>
+                    <button type="button" id="btnPickPegFoto" style="margin-top:6px; border:none; border-radius:9px; padding:6px 12px; background:#0b2d52; color:#fff; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                        <i class="fa fa-camera"></i> Pilih / Ambil Foto
+                    </button>
+                    <input type="file" id="pm_foto" name="foto_pegawai" accept="image/*" style="display:none;" />
+                </div>
+            </div>
+
             <div class="ps-grid">
                 <div class="ps-field full">
                     <label for="pm_nama">Nama Pegawai *</label>
@@ -788,6 +804,7 @@
         });
 
         function openSheet(item) {
+            $('#pm_foto').val('');
             if (item) {
                 $('#psTitle').text('Ubah Data Pegawai');
                 $('#pm_id').val(item.id_pegawai);
@@ -798,13 +815,34 @@
                 $('#pm_jabatan').val(item.jabatan);
                 $('#pm_telp').val(item.telepon);
                 $('#pm_alamat').val(item.alamat);
+                if (item.foto_url) {
+                    $('#pmFotoPreview').html('<img src="' + esc(item.foto_url) + '" alt="Foto" />');
+                } else {
+                    var init = (item.nama_pegawai || 'P').trim().charAt(0).toUpperCase();
+                    $('#pmFotoPreview').text(init);
+                }
             } else {
                 $('#psTitle').text('Tambah Pegawai Baru');
                 $('#pegMobileForm')[0].reset();
                 $('#pm_id').val('');
+                $('#pmFotoPreview').html('<i class="fa fa-user"></i>');
             }
             $('#pegFormSheet').addClass('open');
         }
+
+        $('#btnPickPegFoto').on('click', function() {
+            $('#pm_foto').trigger('click');
+        });
+
+        $('#pm_foto').on('change', function() {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function(ev) {
+                $('#pmFotoPreview').html('<img src="' + ev.target.result + '" alt="Preview" />');
+            };
+            reader.readAsDataURL(file);
+        });
 
         function closeSheet() {
             $('#pegFormSheet').removeClass('open');
@@ -976,12 +1014,15 @@
             var orig = $btn.html();
             $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
 
-            var data = $(this).serialize() + '&' + encodeURIComponent(csrfName) + '=' + encodeURIComponent(csrfHash);
+            var fd = new FormData(this);
+            fd.append(csrfName, csrfHash);
             $.ajax({
                 url: '<?= site_url('mobile/savePegawai') ?>',
                 type: 'POST',
                 dataType: 'json',
-                data: data,
+                data: fd,
+                processData: false,
+                contentType: false,
                 success: function(res) {
                     if (res && res.success) {
                         closeSheet();

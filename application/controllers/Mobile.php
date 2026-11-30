@@ -2394,7 +2394,48 @@ class Mobile extends MY_Controller
 
         if ($id_pegawai === '') {
             $new_id = function_exists('getKey') ? getKey($userId) : ('PEG' . time() . mt_rand(100, 999));
-            $payload['id_pegawai']       = (string) $new_id;
+            $target_id = (string) $new_id;
+        } else {
+            $target_id = $id_pegawai;
+        }
+
+        // Proses upload foto pegawai jika diunggah (disimpan ke uploads/pegawai/ & kolom img_ktp)
+        if (!empty($_FILES['foto_pegawai']['name'])) {
+            $upload_dir = FCPATH . 'uploads/pegawai/';
+            if (!is_dir($upload_dir)) {
+                @mkdir($upload_dir, 0755, true);
+            }
+            $ext = strtolower(pathinfo($_FILES['foto_pegawai']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, array('jpg', 'jpeg', 'png', 'webp', 'gif'), true)) {
+                $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                    'success' => false,
+                    'message' => 'Format foto pegawai harus JPG, PNG, atau WEBP.',
+                )));
+                return;
+            }
+            $safe_id  = preg_replace('/[^a-zA-Z0-9_-]/', '', $target_id);
+            $filename = 'peg_' . $safe_id . '_' . time() . '.' . $ext;
+            $this->load->library('upload');
+            $this->upload->initialize(array(
+                'upload_path'   => $upload_dir,
+                'allowed_types' => 'jpg|jpeg|png|webp|gif',
+                'max_size'      => 10240,
+                'file_name'     => $filename,
+                'overwrite'     => true,
+            ));
+            if (!$this->upload->do_upload('foto_pegawai')) {
+                $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                    'success' => false,
+                    'message' => strip_tags($this->upload->display_errors('', '')),
+                )));
+                return;
+            }
+            $up = $this->upload->data();
+            $payload['img_ktp'] = $up['file_name'];
+        }
+
+        if ($id_pegawai === '') {
+            $payload['id_pegawai']       = $target_id;
             $payload['master_lokasi_id'] = (string) $wilayahId;
             $payload['status_aktif']     = 1;
             $payload['created_at']       = date('Y-m-d H:i:s');
