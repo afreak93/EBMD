@@ -413,6 +413,163 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         gap: 8px;
     }
 
+    /* Pemegang / Pegawai Box inside Detail Bottom-Sheet */
+    .bs-holder-box {
+        margin: 0 0 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+    }
+
+    .bs-holder-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .bs-holder-lbl {
+        font-size: 11px;
+        font-weight: 700;
+        color: #1d4ed8;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .bs-holder-name {
+        margin-top: 3px;
+        font-size: 14px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .bs-edit-holder-btn {
+        border: none;
+        background: #0b2d52;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 8px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+    }
+
+    .bs-picker-panel {
+        display: none;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px dashed #93c5fd;
+    }
+
+    .bs-picker-search {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        border-radius: 11px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        font-family: inherit;
+        font-size: 14.5px;
+        color: #0f172a;
+        outline: none;
+    }
+
+    .bs-picker-search:focus {
+        border-color: #0284c7;
+    }
+
+    .bs-picker-list {
+        margin-top: 8px;
+        max-height: 190px;
+        overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+    }
+
+    .bs-peg-item {
+        padding: 10px 12px;
+        border-bottom: 1px solid #f1f5f9;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .bs-peg-item:last-child {
+        border-bottom: none;
+    }
+
+    .bs-peg-item.selected {
+        background: #e0f2fe;
+    }
+
+    .bs-peg-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .bs-peg-sub {
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 1px;
+    }
+
+    .bs-picker-actions {
+        margin-top: 10px;
+        display: flex;
+        gap: 8px;
+    }
+
+    .bs-btn-cancel {
+        flex: 0.4;
+        height: 42px;
+        border-radius: 11px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #475569;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .bs-btn-save {
+        flex: 0.6;
+        height: 42px;
+        border-radius: 11px;
+        border: none;
+        background: linear-gradient(135deg, #0b2d52 0%, #0284c7 100%);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .bs-btn-save:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .al-holder-line {
+        margin-top: 4px;
+        font-size: 11.5px;
+        color: #1d4ed8;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
     @keyframes bsSlideUp {
         from { transform: translateY(30px); opacity: 0.6; }
         to { transform: translateY(0); opacity: 1; }
@@ -492,6 +649,30 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             <strong id="bsPrice">Rp 0</strong>
         </div>
 
+        <!-- PEMEGANG ASET (PEGAWAI) + EDIT -->
+        <div class="bs-holder-box">
+            <div class="bs-holder-top">
+                <div>
+                    <div class="bs-holder-lbl"><i class="fa fa-user"></i> Pemegang Aset</div>
+                    <div id="bsHolderName" class="bs-holder-name">-</div>
+                </div>
+                <button type="button" id="btnToggleHolderEdit" class="bs-edit-holder-btn">
+                    <i class="fa fa-pencil"></i> Ubah
+                </button>
+            </div>
+
+            <div id="bsPickerPanel" class="bs-picker-panel">
+                <input type="text" id="bsPegSearch" class="bs-picker-search" placeholder="Cari nama pegawai atau NIP..." />
+                <div id="bsPegList" class="bs-picker-list"></div>
+                <div class="bs-picker-actions">
+                    <button type="button" id="btnCancelHolder" class="bs-btn-cancel">Batal</button>
+                    <button type="button" id="btnSaveHolder" class="bs-btn-save" disabled>
+                        <i class="fa fa-check"></i> Simpan Pemegang
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <div id="bsRows" class="bs-rows"></div>
 
         <a id="bsMapBtn" href="#" target="_blank" class="bs-map-btn">
@@ -512,18 +693,64 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         var searchQuery = '';
         var searchTimer = null;
         var itemCache = [];
+        var activeItemIdx = -1;
+        var selectedPegawaiId = 0;
+        var pegSearchTimer = null;
 
         function esc(str) {
             return $('<div>').text(str == null ? '' : String(str)).html();
+        }
+
+        function loadPegawaiOptions(q) {
+            $('#bsPegList').html('<div style="padding:12px; text-align:center; font-size:12px; color:#64748b;"><i class="fa fa-spinner fa-spin"></i> Memuat daftar pegawai...</div>');
+            var payload = { q: q || '' };
+            payload[csrfName] = csrfHash;
+
+            $.ajax({
+                url: '<?= site_url('mobile/getPegawaiList') ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: payload,
+                success: function(res) {
+                    var list = (res && res.items) ? res.items : [];
+                    if (list.length === 0) {
+                        $('#bsPegList').html('<div style="padding:12px; text-align:center; font-size:12px; color:#64748b;">Pegawai tidak ditemukan.</div>');
+                        return;
+                    }
+                    var html = '';
+                    for (var i = 0; i < list.length; i++) {
+                        var p = list[i];
+                        var isSel = (p.id === selectedPegawaiId);
+                        var sub = [p.nip, p.jabatan].filter(Boolean).join(' · ');
+                        html += '<div class="bs-peg-item' + (isSel ? ' selected' : '') + '" data-peg-id="' + p.id + '">'
+                            + '<div>'
+                                + '<div class="bs-peg-name">' + esc(p.nama) + '</div>'
+                                + (sub ? '<div class="bs-peg-sub">' + esc(sub) + '</div>' : '')
+                            + '</div>'
+                            + (isSel ? '<i class="fa fa-check-circle" style="color:#0284c7;"></i>' : '')
+                            + '</div>';
+                    }
+                    $('#bsPegList').html(html);
+                },
+                error: function() {
+                    $('#bsPegList').html('<div style="padding:12px; text-align:center; font-size:12px; color:#dc2626;">Gagal memuat daftar pegawai.</div>');
+                }
+            });
         }
 
         function openDetail(idx) {
             var item = itemCache[idx];
             if (!item) return;
 
+            activeItemIdx = idx;
+            selectedPegawaiId = item.pegawai_id || 0;
+
             $('#bsCode').text(item.code || '-');
             $('#bsTitle').text(item.name || '-');
             $('#bsPrice').text(item.nilai_fmt || 'Rp 0');
+            $('#bsHolderName').text(item.pegawai_nama || 'Belum ditetapkan');
+            $('#bsPickerPanel').hide();
+            $('#btnSaveHolder').prop('disabled', selectedPegawaiId <= 0);
 
             var rowsHtml = '';
             var details = item.details || [];
@@ -546,11 +773,105 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
 
         function closeDetail() {
             $('#asetDetailSheet').removeClass('open');
+            $('#bsPickerPanel').hide();
         }
 
         $('#bsClose').on('click', closeDetail);
         $('#asetDetailSheet').on('click', function(e) {
             if (e.target === this) closeDetail();
+        });
+
+        $('#btnToggleHolderEdit').on('click', function() {
+            var $panel = $('#bsPickerPanel');
+            if ($panel.is(':visible')) {
+                $panel.hide();
+            } else {
+                $panel.show();
+                $('#bsPegSearch').val('');
+                loadPegawaiOptions('');
+            }
+        });
+
+        $('#btnCancelHolder').on('click', function() {
+            $('#bsPickerPanel').hide();
+        });
+
+        $('#bsPegSearch').on('input', function() {
+            var q = $(this).val().trim();
+            clearTimeout(pegSearchTimer);
+            pegSearchTimer = setTimeout(function() {
+                loadPegawaiOptions(q);
+            }, 300);
+        });
+
+        $('#bsPegList').on('click', '.bs-peg-item', function() {
+            selectedPegawaiId = parseInt($(this).data('peg-id'), 10) || 0;
+            $('#bsPegList .bs-peg-item').removeClass('selected').find('.fa-check-circle').remove();
+            $(this).addClass('selected').append('<i class="fa fa-check-circle" style="color:#0284c7;"></i>');
+            $('#btnSaveHolder').prop('disabled', selectedPegawaiId <= 0);
+        });
+
+        $('#btnSaveHolder').on('click', function() {
+            var item = itemCache[activeItemIdx];
+            if (!item || selectedPegawaiId <= 0) return;
+
+            var $btn = $(this);
+            var orig = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
+
+            var payload = {
+                id: item.id,
+                pegawai_id: selectedPegawaiId
+            };
+            payload[csrfName] = csrfHash;
+
+            $.ajax({
+                url: '<?= site_url('mobile/updateAsetPegawai/' . $jenis) ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: payload,
+                success: function(res) {
+                    if (res && res.success) {
+                        item.pegawai_id = res.pegawai_id;
+                        item.pegawai_nama = res.pegawai_nama;
+                        $('#bsHolderName').text(res.pegawai_nama);
+                        $('#alFeed .al-card[data-idx="' + activeItemIdx + '"] .al-holder-text').text(res.pegawai_nama);
+                        $('#bsPickerPanel').hide();
+
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: 'Berhasil!',
+                                text: res.message || 'Pemegang aset berhasil diperbarui.',
+                                type: 'success',
+                                timer: 1400,
+                                showConfirmButton: false
+                            });
+                        }
+                    } else {
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: 'Gagal',
+                                text: (res && res.message) ? res.message : 'Gagal memperbarui pemegang aset.',
+                                type: 'error',
+                                confirmButtonColor: '#0b2d52'
+                            });
+                        }
+                    }
+                },
+                error: function() {
+                    if (typeof swal === 'function') {
+                        swal({
+                            title: 'Error',
+                            text: 'Terjadi kesalahan koneksi ke server.',
+                            type: 'error',
+                            confirmButtonColor: '#0b2d52'
+                        });
+                    }
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(orig);
+                }
+            });
         });
 
         function fetchAset(reset) {
@@ -609,6 +930,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                             + '</div>'
                             + '<div class="al-name">' + esc(v.name) + '</div>'
                             + '<div class="al-sub"><i class="fa fa-info-circle"></i> ' + esc(v.subtitle) + '</div>'
+                            + '<div class="al-holder-line"><i class="fa fa-user-o"></i> <span class="al-holder-text">' + esc(v.pegawai_nama) + '</span></div>'
                             + '<div class="al-card-foot">'
                                 + '<span class="al-price">' + esc(v.nilai_fmt) + '</span>'
                                 + '<span class="al-detail-hint">Detail <i class="fa fa-angle-right"></i></span>'

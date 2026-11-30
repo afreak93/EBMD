@@ -504,24 +504,32 @@ class Mobile extends MY_Controller
 
         $where = array();
         if ($wilayahId != '1') {
-            $where[] = 'kode_lokasi = ' . $this->db->escape($wilayahId);
+            $where[] = 'a.kode_lokasi = ' . $this->db->escape($wilayahId);
         }
 
         if ($fsearch !== '' && !empty($cfg['search_cols'])) {
             $kw = $this->db->escape_like_str(strtolower($fsearch));
             $likes = array();
             foreach ($cfg['search_cols'] as $col) {
-                $likes[] = "LOWER(COALESCE({$col}, '')) LIKE '%{$kw}%'";
+                $likes[] = "LOWER(COALESCE(a.{$col}, '')) LIKE '%{$kw}%'";
             }
+            $likes[] = "LOWER(COALESCE(p.nama_pegawai, '')) LIKE '%{$kw}%'";
             $where[] = '(' . implode(' OR ', $likes) . ')';
         }
 
         $where_sql = count($where) > 0 ? (' WHERE ' . implode(' AND ', $where)) : '';
 
-        $count_row = $this->db->query("SELECT COUNT(*) AS cnt FROM {$cfg['table']}{$where_sql}")->row();
+        $count_row = $this->db->query("SELECT COUNT(*) AS cnt FROM {$cfg['table']} a LEFT JOIN pegawai p ON p.id_pegawai = a.pegawai_id{$where_sql}")->row();
         $total     = $count_row ? (int) $count_row->cnt : 0;
 
-        $rows = $this->db->query("SELECT * FROM {$cfg['table']}{$where_sql} ORDER BY {$cfg['pk']} DESC LIMIT {$start}, {$length}")->result();
+        $rows = $this->db->query(
+            "SELECT a.*, p.nama_pegawai AS _pegawai_nama, p.nip AS _pegawai_nip "
+            . "FROM {$cfg['table']} a "
+            . "LEFT JOIN pegawai p ON p.id_pegawai = a.pegawai_id"
+            . "{$where_sql} "
+            . "ORDER BY CAST(COALESCE(a.tahun_perolehan, 0) AS UNSIGNED) DESC, a.{$cfg['pk']} DESC "
+            . "LIMIT {$start}, {$length}"
+        )->result();
 
         $items = array();
         foreach ($rows as $r) {
@@ -536,17 +544,20 @@ class Mobile extends MY_Controller
             }
 
             $nilai = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
+            $peg_nama = isset($r->_pegawai_nama) && trim((string) $r->_pegawai_nama) !== '' ? trim((string) $r->_pegawai_nama) : '';
             $items[] = array(
-                'id'         => isset($r->{$cfg['pk']}) ? $r->{$cfg['pk']} : '',
-                'code'       => isset($r->$code_col) && $r->$code_col !== '' ? (string) $r->$code_col : '-',
-                'name'       => isset($r->$name_col) && $r->$name_col !== '' ? (string) $r->$name_col : 'Tanpa Nama',
-                'subtitle'   => isset($r->$sub_col) && trim((string) $r->$sub_col) !== '' ? (string) $r->$sub_col : '-',
-                'tahun'      => isset($r->tahun_perolehan) && $r->tahun_perolehan !== '' ? (string) $r->tahun_perolehan : '-',
-                'register'   => isset($r->no_register) && $r->no_register !== '' ? (string) $r->no_register : '',
-                'nilai'      => $nilai,
-                'nilai_fmt'  => 'Rp ' . number_format($nilai, 0, ',', '.'),
-                'coords_url' => isset($r->url_kordinat) && trim((string) $r->url_kordinat) !== '' ? trim((string) $r->url_kordinat) : '',
-                'details'    => $details,
+                'id'           => isset($r->{$cfg['pk']}) ? $r->{$cfg['pk']} : '',
+                'code'         => isset($r->$code_col) && $r->$code_col !== '' ? (string) $r->$code_col : '-',
+                'name'         => isset($r->$name_col) && $r->$name_col !== '' ? (string) $r->$name_col : 'Tanpa Nama',
+                'subtitle'     => isset($r->$sub_col) && trim((string) $r->$sub_col) !== '' ? (string) $r->$sub_col : '-',
+                'tahun'        => isset($r->tahun_perolehan) && $r->tahun_perolehan !== '' ? (string) $r->tahun_perolehan : '-',
+                'register'     => isset($r->no_register) && $r->no_register !== '' ? (string) $r->no_register : '',
+                'nilai'        => $nilai,
+                'nilai_fmt'    => 'Rp ' . number_format($nilai, 0, ',', '.'),
+                'coords_url'   => isset($r->url_kordinat) && trim((string) $r->url_kordinat) !== '' ? trim((string) $r->url_kordinat) : '',
+                'pegawai_id'   => isset($r->pegawai_id) ? (int) $r->pegawai_id : 0,
+                'pegawai_nama' => $peg_nama !== '' ? $peg_nama : 'Belum ditetapkan',
+                'details'      => $details,
             );
         }
 
@@ -555,6 +566,95 @@ class Mobile extends MY_Controller
             'total'   => $total,
             'items'   => $items,
         )));
+    }
+
+    /**
+     * Cari daftar pegawai untuk pilihan ubah pemegang aset di mobile
+     */
+    public function getPegawaiList()
+    {
+        $q = trim((string) $this->input->post('q'));
+        $where_sql = '';
+        if ($q !== '') {
+            $kw = $this->db->escape_like_str(strtolower($q));
+            $where_sql = " WHERE LOWER(COALESCE(nama_pegawai, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(nip, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(jabatan, '')) LIKE '%{$kw}%'";
+        }
+
+        $rows = $this->db->query(
+            "SELECT id_pegawai, nama_pegawai, nip, jabatan FROM pegawai{$where_sql} ORDER BY nama_pegawai ASC LIMIT 60"
+        )->result();
+
+        $list = array();
+        foreach ($rows as $r) {
+            $list[] = array(
+                'id'      => (int) $r->id_pegawai,
+                'nama'    => (string) ($r->nama_pegawai ?? ''),
+                'nip'     => (string) ($r->nip ?? ''),
+                'jabatan' => (string) ($r->jabatan ?? ''),
+            );
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'items'   => $list,
+        )));
+    }
+
+    /**
+     * Update pemegang (pegawai_id) pada tabel aset KIB (mis. data_komputer, data_tanah, dll.)
+     */
+    public function updateAsetPegawai($jenis = '')
+    {
+        $registry = $this->_get_aset_registry();
+        if (!isset($registry[$jenis])) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Jenis aset tidak valid.',
+            )));
+            return;
+        }
+
+        $cfg        = $registry[$jenis];
+        $id         = (int) $this->input->post('id');
+        $pegawai_id = (int) $this->input->post('pegawai_id');
+        $wilayahId  = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id <= 0 || $pegawai_id <= 0) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Pilih pegawai terlebih dahulu.',
+            )));
+            return;
+        }
+
+        $peg = $this->db->query("SELECT id_pegawai, nama_pegawai FROM pegawai WHERE id_pegawai = " . $pegawai_id)->row();
+        if (!$peg) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Data pegawai tidak ditemukan.',
+            )));
+            return;
+        }
+
+        $this->db->where($cfg['pk'], $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $ok = $this->db->update($cfg['table'], array('pegawai_id' => $pegawai_id));
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'      => true,
+                'message'      => 'Pemegang aset berhasil diperbarui.',
+                'pegawai_id'   => (int) $peg->id_pegawai,
+                'pegawai_nama' => (string) $peg->nama_pegawai,
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan perubahan pemegang aset.',
+            )));
+        }
     }
 
     /**
