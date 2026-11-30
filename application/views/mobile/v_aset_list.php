@@ -7,6 +7,7 @@ $labeled_items    = isset($labeled_items) ? (int) $labeled_items : 0;
 $labeled_nilai    = isset($labeled_nilai) ? (float) $labeled_nilai : 0;
 $pct_label_items  = isset($pct_label_items) ? (float) $pct_label_items : 0;
 $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
+$is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
 ?>
 
 <style>
@@ -1240,22 +1241,23 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
             <strong id="bsPrice">Rp 0</strong>
         </div>
 
-        <?php if ($jenis === 'kendaraan'): ?>
-        <!-- FOTO KENDARAAN, STNK, BPKB + AMBIL FOTO -->
+        <?php if ($is_kib_b): ?>
+        <!-- FOTO ASET (+ STNK & BPKB KHUSUS KENDARAAN) + AMBIL FOTO -->
         <div class="bs-media-box">
-            <div class="bs-media-title"><i class="fa fa-camera"></i> Foto Kendaraan &amp; Dokumen</div>
-            <div class="bs-photo-grid">
+            <div class="bs-media-title"><i class="fa fa-camera"></i> <?= $jenis === 'kendaraan' ? 'Foto Kendaraan &amp; Dokumen' : 'Foto Aset' ?></div>
+            <div class="bs-photo-grid" style="<?= $jenis === 'kendaraan' ? '' : 'grid-template-columns: 1fr;' ?>">
                 <div class="bs-photo-slot">
-                    <a id="bsPrevBarang" href="javascript:;" target="_blank" class="bs-photo-preview">
-                        <i class="fa fa-car" style="font-size:18px; margin-bottom:2px;"></i>
+                    <a id="bsPrevBarang" href="javascript:;" target="_blank" class="bs-photo-preview" style="<?= $jenis === 'kendaraan' ? '' : 'max-height:170px;' ?>">
+                        <i class="fa <?= htmlspecialchars($cfg['icon'], ENT_QUOTES, 'UTF-8') ?>" style="font-size:20px; margin-bottom:2px;"></i>
                         <span>Kosong</span>
                     </a>
-                    <span class="bs-photo-lbl">Kendaraan</span>
+                    <span class="bs-photo-lbl"><?= $jenis === 'kendaraan' ? 'Kendaraan' : htmlspecialchars($cfg['title'], ENT_QUOTES, 'UTF-8') ?></span>
                     <button type="button" class="bs-cam-btn" data-upload-field="gambar_barang">
-                        <i class="fa fa-camera"></i> <span class="cam-txt">Foto</span>
+                        <i class="fa fa-camera"></i> <span class="cam-txt"><?= $jenis === 'kendaraan' ? 'Foto' : 'Ambil / Ganti Foto' ?></span>
                     </button>
                 </div>
 
+                <?php if ($jenis === 'kendaraan'): ?>
                 <div class="bs-photo-slot">
                     <a id="bsPrevStnk" href="javascript:;" target="_blank" class="bs-photo-preview">
                         <i class="fa fa-id-card-o" style="font-size:18px; margin-bottom:2px;"></i>
@@ -1277,11 +1279,12 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                         <i class="fa fa-camera"></i> <span class="cam-txt">Foto</span>
                     </button>
                 </div>
+                <?php endif; ?>
             </div>
             <input type="file" id="vehPhotoInput" accept="image/*" capture="environment" style="display:none;" />
         </div>
 
-        <!-- QR CODE KENDARAAN -->
+        <!-- QR CODE ASET -->
         <div class="bs-qr-box">
             <div class="bs-qr-left">
                 <a id="bsQrThumb" href="javascript:;" target="_blank" class="bs-qr-thumb" title="Lihat QR Code">
@@ -1297,15 +1300,20 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
             </button>
         </div>
 
-        <!-- TOMBOL CEPAT LABEL BARANG & UBAH DATA KENDARAAN -->
+        <!-- TOMBOL CEPAT LABEL BARANG (& UBAH DATA KHUSUS KENDARAAN) -->
         <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <button type="button" id="btnQuickLabelSheet" class="al-label-toggle-btn" style="flex:0.45; height:44px; justify-content:center; border-radius:13px; font-size:12.5px;">
+            <button type="button" id="btnQuickLabelSheet" class="al-label-toggle-btn" style="flex:<?= $jenis === 'kendaraan' ? '0.45' : '1' ?>; height:44px; justify-content:center; border-radius:13px; font-size:12.5px;">
                 <i class="fa fa-tag"></i> <span>Label Barang</span>
             </button>
+            <?php if ($jenis === 'kendaraan'): ?>
             <button type="button" id="btnToggleVehEdit" class="bs-edit-data-btn" style="flex:0.55; margin:0;">
                 <i class="fa fa-edit"></i> <span>Ubah Data</span>
             </button>
+            <?php endif; ?>
         </div>
+        <?php endif; ?>
+
+        <?php if ($jenis === 'kendaraan'): ?>
 
         <form id="vehEditForm" class="bs-edit-form">
             <div class="bs-ef-grid">
@@ -1575,6 +1583,8 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
         var selectedRuanganId = 0;
         var roomSearchTimer = null;
         var isKendaraan = <?= $jenis === 'kendaraan' ? 'true' : 'false' ?>;
+        var isKibB = <?= $is_kib_b ? 'true' : 'false' ?>;
+        var asetIcon = '<?= htmlspecialchars($cfg['icon'], ENT_QUOTES, 'UTF-8') ?>';
         var activeUploadField = '';
         var hdrTotalItems   = <?= $total_items ?>;
         var hdrTotalNilai   = <?= $total_nilai ?>;
@@ -1681,14 +1691,16 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
             $('#btnSaveHolder').prop('disabled', !selectedPegawaiId || selectedPegawaiId === '0');
             $('#btnSaveRoom').prop('disabled', selectedRuanganId <= 0);
 
-        if (isKendaraan) {
-                renderPhotoSlot($('#bsPrevBarang'), item.img_barang, 'fa-car');
-                renderPhotoSlot($('#bsPrevStnk'), item.img_stnk, 'fa-id-card-o');
-                renderPhotoSlot($('#bsPrevBpkb'), item.img_bpkb, 'fa-book');
+            if (isKibB) {
+                renderPhotoSlot($('#bsPrevBarang'), item.img_barang, asetIcon);
+                if (isKendaraan) {
+                    renderPhotoSlot($('#bsPrevStnk'), item.img_stnk, 'fa-id-card-o');
+                    renderPhotoSlot($('#bsPrevBpkb'), item.img_bpkb, 'fa-book');
+                    $('#vehEditForm').hide();
+                    $('#btnToggleVehEdit').removeClass('active').find('span').text('Ubah Data');
+                }
                 renderQrSlot(item.img_qr, item.code);
                 renderSheetLabelBtn(item);
-                $('#vehEditForm').hide();
-                $('#btnToggleVehEdit').removeClass('active').find('span').text('Ubah Data');
             }
 
             var rowsHtml = '';
@@ -1946,8 +1958,14 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
             });
         });
 
+        function getItemLabelVal(item) {
+            if (!item) return 0;
+            if (item.raw && item.raw.status_label !== undefined) return parseInt(item.raw.status_label, 10) === 1 ? 1 : 0;
+            return parseInt(item.status_label, 10) === 1 ? 1 : 0;
+        }
+
         function renderSheetLabelBtn(item) {
-            var isLabeled = item && item.raw && parseInt(item.raw.status_label, 10) === 1;
+            var isLabeled = getItemLabelVal(item) === 1;
             var $btn = $('#btnQuickLabelSheet');
             if (isLabeled) {
                 $btn.addClass('is-labeled').html('<i class="fa fa-check-circle"></i> <span>Sudah Label</span>');
@@ -1960,7 +1978,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
             var item = itemCache[idx];
             if (!item) return;
 
-            var currentVal = (item.raw && parseInt(item.raw.status_label, 10) === 1) ? 1 : 0;
+            var currentVal = getItemLabelVal(item);
             var nextVal = currentVal === 1 ? 0 : 1;
 
             var origHtml = $triggerBtn.html();
@@ -1973,15 +1991,15 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
             payload[csrfName] = csrfHash;
 
             $.ajax({
-                url: '<?= site_url('mobile/toggleKendaraanLabel') ?>',
+                url: '<?= site_url('mobile/toggleAsetLabel/' . $jenis) ?>',
                 type: 'POST',
                 dataType: 'json',
                 data: payload,
                 success: function(res) {
                     if (res && res.success) {
-                        if (!item.raw) item.raw = {};
-                        var prevLbl = parseInt(item.raw.status_label, 10) === 1 ? 1 : 0;
-                        item.raw.status_label = res.status_label;
+                        var prevLbl = getItemLabelVal(item);
+                        item.status_label = res.status_label;
+                        if (item.raw) item.raw.status_label = res.status_label;
                         if (prevLbl !== res.status_label) {
                             var dir = res.status_label === 1 ? 1 : -1;
                             refreshHeaderLabelStats(dir, dir * (parseFloat(item.nilai) || 0));
@@ -1993,7 +2011,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                         }
                         if (activeItemIdx === idx) {
                             renderSheetLabelBtn(item);
-                            $('#ef_status_label').val(res.status_label);
+                            if (isKendaraan) $('#ef_status_label').val(res.status_label);
                         }
 
                         if (typeof swal === 'function') {
@@ -2034,7 +2052,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
             });
         }
 
-        if (isKendaraan) {
+        if (isKibB) {
             // Tombol cepat Label Barang langsung dari kartu daftar
             $('#alFeed').on('click', '.js-card-label-btn', function(e) {
                 e.stopPropagation();
@@ -2048,7 +2066,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                     doToggleLabel(activeItemIdx, $(this));
                 }
             });
-            // Trigger kamera / galeri untuk upload foto kendaraan, STNK, atau BPKB
+            // Trigger kamera / galeri untuk upload foto aset (dan STNK/BPKB pada kendaraan)
             $('.bs-cam-btn').on('click', function() {
                 activeUploadField = $(this).data('upload-field');
                 $('#vehPhotoInput').val('').trigger('click');
@@ -2070,7 +2088,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                 fd.append(csrfName, csrfHash);
 
                 $.ajax({
-                    url: '<?= site_url('mobile/uploadKendaraanFoto') ?>',
+                    url: '<?= site_url('mobile/uploadAsetFoto/' . $jenis) ?>',
                     type: 'POST',
                     dataType: 'json',
                     data: fd,
@@ -2080,7 +2098,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                         if (res && res.success) {
                             if (activeUploadField === 'gambar_barang') {
                                 item.img_barang = res.url;
-                                renderPhotoSlot($('#bsPrevBarang'), res.url, 'fa-car');
+                                renderPhotoSlot($('#bsPrevBarang'), res.url, asetIcon);
                             } else if (activeUploadField === 'gambar_stnk') {
                                 item.img_stnk = res.url;
                                 renderPhotoSlot($('#bsPrevStnk'), res.url, 'fa-id-card-o');
@@ -2131,7 +2149,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                 });
             });
 
-            // Buat / Perbarui QR Code kendaraan
+            // Buat / Perbarui QR Code aset KIB B
             $('#btnGenQr').on('click', function() {
                 var item = itemCache[activeItemIdx];
                 if (!item) return;
@@ -2144,7 +2162,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                 payload[csrfName] = csrfHash;
 
                 $.ajax({
-                    url: '<?= site_url('mobile/generateKendaraanQr') ?>',
+                    url: '<?= site_url('mobile/generateAsetQr/' . $jenis) ?>',
                     type: 'POST',
                     dataType: 'json',
                     data: payload,
@@ -2329,12 +2347,14 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
 
         function buildVehicleCardMedia(v, idx) {
             var thumbBarang = v.img_barang
-                ? '<div class="al-thumb-item"><img src="' + esc(v.img_barang) + '" alt="Kendaraan" /><span class="al-thumb-tag">Unit</span></div>'
-                : '<div class="al-thumb-item"><i class="fa fa-car"></i><span class="al-thumb-tag">Unit</span></div>';
-            var thumbStnk = v.img_stnk
-                ? '<div class="al-thumb-item"><img src="' + esc(v.img_stnk) + '" alt="STNK" /><span class="al-thumb-tag">STNK</span></div>'
-                : '<div class="al-thumb-item"><i class="fa fa-id-card-o"></i><span class="al-thumb-tag">STNK</span></div>';
-            var isLabeled = v.raw && parseInt(v.raw.status_label, 10) === 1;
+                ? '<div class="al-thumb-item"><img src="' + esc(v.img_barang) + '" alt="Foto" /><span class="al-thumb-tag">' + (isKendaraan ? 'Unit' : 'Foto') + '</span></div>'
+                : '<div class="al-thumb-item"><i class="fa ' + esc(asetIcon) + '"></i><span class="al-thumb-tag">' + (isKendaraan ? 'Unit' : 'Foto') + '</span></div>';
+            var thumbStnk = isKendaraan
+                ? (v.img_stnk
+                    ? '<div class="al-thumb-item"><img src="' + esc(v.img_stnk) + '" alt="STNK" /><span class="al-thumb-tag">STNK</span></div>'
+                    : '<div class="al-thumb-item"><i class="fa fa-id-card-o"></i><span class="al-thumb-tag">STNK</span></div>')
+                : '';
+            var isLabeled = getItemLabelVal(v) === 1;
             var labelBtn = '<button type="button" class="al-label-toggle-btn js-card-label-btn ' + (isLabeled ? 'is-labeled' : '') + '" data-idx="' + idx + '">'
                 + '<i class="fa ' + (isLabeled ? 'fa-check-circle' : 'fa-tag') + '"></i> '
                 + (isLabeled ? 'Sudah Label' : 'Label Barang')
@@ -2346,8 +2366,8 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                 + '<div class="al-media-pills">'
                     + labelBtn
                     + '<span class="al-mpill ' + (v.img_barang ? 'ok' : '') + '"><i class="fa ' + (v.img_barang ? 'fa-check' : 'fa-camera') + '"></i> Foto</span>'
-                    + '<span class="al-mpill ' + (v.img_stnk ? 'ok' : '') + '"><i class="fa ' + (v.img_stnk ? 'fa-check' : 'fa-camera') + '"></i> STNK</span>'
-                    + '<span class="al-mpill ' + (v.img_bpkb ? 'ok' : '') + '"><i class="fa ' + (v.img_bpkb ? 'fa-check' : 'fa-camera') + '"></i> BPKB</span>'
+                    + (isKendaraan ? '<span class="al-mpill ' + (v.img_stnk ? 'ok' : '') + '"><i class="fa ' + (v.img_stnk ? 'fa-check' : 'fa-camera') + '"></i> STNK</span>' : '')
+                    + (isKendaraan ? '<span class="al-mpill ' + (v.img_bpkb ? 'ok' : '') + '"><i class="fa ' + (v.img_bpkb ? 'fa-check' : 'fa-camera') + '"></i> BPKB</span>' : '')
                     + '<span class="al-mpill ' + (v.img_qr ? 'ok' : '') + '"><i class="fa fa-qrcode"></i> QR</span>'
                 + '</div>'
             + '</div>';
@@ -2433,7 +2453,7 @@ $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
                                 + '<span><i class="fa fa-user-o"></i> <span class="al-holder-text">' + esc(v.pegawai_nama) + '</span></span>'
                                 + '<span class="al-room-tag"><i class="fa fa-building-o"></i> <span class="al-room-text">' + esc(v.ruangan_nama) + '</span></span>'
                             + '</div>'
-                            + (isKendaraan ? '<div class="al-veh-media-wrap">' + buildVehicleCardMedia(v, cacheIdx) + '</div>' : '')
+                            + (isKibB ? '<div class="al-veh-media-wrap">' + buildVehicleCardMedia(v, cacheIdx) + '</div>' : '')
                             + '<div class="al-card-foot">'
                                 + '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
                                     + '<span class="al-price">' + esc(v.nilai_fmt) + '</span>'

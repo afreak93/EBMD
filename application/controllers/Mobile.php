@@ -192,6 +192,8 @@ class Mobile extends MY_Controller
                 'code_col'    => 'kode_alat_angkutan',
                 'name_col'    => 'nama_alat_angkutan',
                 'sub_col'     => 'nomor_polisi',
+                'img_col'     => 'gambar_barang_img',
+                'img_dir'     => 'data_alat_angkutan_gambar_barang',
                 'search_cols' => array('kode_alat_angkutan', 'nama_alat_angkutan', 'merk', 'tipe', 'nomor_polisi', 'nomor_bpkb'),
                 'details'     => array(
                     'nomor_polisi'    => 'Nomor Polisi',
@@ -217,6 +219,8 @@ class Mobile extends MY_Controller
                 'code_col'    => 'kode_komputer',
                 'name_col'    => 'nama_komputer',
                 'sub_col'     => 'merk',
+                'img_col'     => 'gambar_komputer_img',
+                'img_dir'     => 'data_komputer_gambar_komputer',
                 'search_cols' => array('kode_komputer', 'nama_komputer', 'no_register', 'merk', 'tipe'),
                 'details'     => array(
                     'no_register'     => 'No. Register',
@@ -239,6 +243,8 @@ class Mobile extends MY_Controller
                 'code_col'    => 'kode_alat_kantor',
                 'name_col'    => 'nama_alat_kantor',
                 'sub_col'     => 'merk',
+                'img_col'     => 'gambar_barang_img',
+                'img_dir'     => 'data_alat_kantor_gambar_barang',
                 'search_cols' => array('kode_alat_kantor', 'nama_alat_kantor', 'no_register', 'merk', 'tipe'),
                 'details'     => array(
                     'no_register'     => 'No. Register',
@@ -261,6 +267,8 @@ class Mobile extends MY_Controller
                 'code_col'    => 'kode_alat_kedokteran',
                 'name_col'    => 'nama_alat_kedokteran',
                 'sub_col'     => 'merk',
+                'img_col'     => 'gambar_barang_img',
+                'img_dir'     => 'data_alat_kedokteran_gambar_barang',
                 'search_cols' => array('kode_alat_kedokteran', 'nama_alat_kedokteran', 'no_register', 'merk', 'tipe'),
                 'details'     => array(
                     'no_register'     => 'No. Register',
@@ -283,6 +291,8 @@ class Mobile extends MY_Controller
                 'code_col'    => 'kode_alat_besar',
                 'name_col'    => 'nama_alat_besar',
                 'sub_col'     => 'merk',
+                'img_col'     => 'gambar_barang_img',
+                'img_dir'     => 'data_alat_besar_gambar_barang',
                 'search_cols' => array('kode_alat_besar', 'nama_alat_besar', 'no_register', 'merk', 'tipe'),
                 'details'     => array(
                     'no_register'     => 'No. Register',
@@ -641,20 +651,27 @@ class Mobile extends MY_Controller
                 'details'      => $details,
             );
 
-            if ($jenis === 'kendaraan') {
-                $fb = isset($r->gambar_barang_img) ? trim((string) $r->gambar_barang_img) : '';
-                $fs = isset($r->gambar_stnk_img) ? trim((string) $r->gambar_stnk_img) : '';
-                $fk = isset($r->gambar_bpkb_img) ? trim((string) $r->gambar_bpkb_img) : '';
+            if ($cfg['kib'] === 'KIB B') {
+                $img_col = isset($cfg['img_col']) ? $cfg['img_col'] : 'gambar_barang_img';
+                $img_dir = isset($cfg['img_dir']) ? $cfg['img_dir'] : ($cfg['table'] . '_gambar_barang');
+                $fb = isset($r->$img_col) ? trim((string) $r->$img_col) : '';
                 $fq = isset($r->qrcode) ? trim((string) $r->qrcode) : '';
 
-                $item['img_barang'] = ($fb !== '' && is_file(FCPATH . 'uploads/data_alat_angkutan_gambar_barang/' . $fb))
-                    ? base_url('uploads/data_alat_angkutan_gambar_barang/' . $fb) : '';
+                $item['img_barang'] = ($fb !== '' && is_file(FCPATH . 'uploads/' . $img_dir . '/' . $fb))
+                    ? base_url('uploads/' . $img_dir . '/' . $fb) : '';
+                $item['img_qr'] = ($fq !== '' && is_file(FCPATH . 'uploads/qrbarang/' . $fq))
+                    ? base_url('uploads/qrbarang/' . $fq) : '';
+                $item['status_label'] = isset($r->status_label) ? (int) $r->status_label : 0;
+            }
+
+            if ($jenis === 'kendaraan') {
+                $fs = isset($r->gambar_stnk_img) ? trim((string) $r->gambar_stnk_img) : '';
+                $fk = isset($r->gambar_bpkb_img) ? trim((string) $r->gambar_bpkb_img) : '';
+
                 $item['img_stnk'] = ($fs !== '' && is_file(FCPATH . 'uploads/data_alat_angkutan_gambar_barang/' . $fs))
                     ? base_url('uploads/data_alat_angkutan_gambar_barang/' . $fs) : '';
                 $item['img_bpkb'] = ($fk !== '' && is_file(FCPATH . 'uploads/data_alat_angkutan_gambar_barang/' . $fk))
                     ? base_url('uploads/data_alat_angkutan_gambar_barang/' . $fk) : '';
-                $item['img_qr'] = ($fq !== '' && is_file(FCPATH . 'uploads/qrbarang/' . $fq))
-                    ? base_url('uploads/qrbarang/' . $fq) : '';
 
                 $clean_date = function($val) {
                     $s = trim((string) ($val ?? ''));
@@ -896,6 +913,216 @@ class Mobile extends MY_Controller
             $this->output->set_content_type('application/json')->set_output(json_encode(array(
                 'success' => false,
                 'message' => 'Gagal menyimpan perubahan ruangan aset.',
+            )));
+        }
+    }
+
+    /**
+     * Upload foto aset untuk seluruh KIB B (kendaraan, komputer, alat_kantor, alat_kedokteran, alat_besar)
+     */
+    public function uploadAsetFoto($jenis = 'kendaraan')
+    {
+        $registry = $this->_get_aset_registry();
+        if (!isset($registry[$jenis]) || $registry[$jenis]['kib'] !== 'KIB B') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Jenis aset tidak mendukung unggah foto.',
+            )));
+            return;
+        }
+
+        $cfg       = $registry[$jenis];
+        $id        = trim((string) $this->input->post('id'));
+        $field     = trim((string) $this->input->post('field'));
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+        $img_col   = isset($cfg['img_col']) ? $cfg['img_col'] : 'gambar_barang_img';
+        $img_dir   = isset($cfg['img_dir']) ? $cfg['img_dir'] : ($cfg['table'] . '_gambar_barang');
+
+        $allowed_fields = array('gambar_barang' => $img_col);
+        if ($jenis === 'kendaraan') {
+            $allowed_fields['gambar_stnk'] = 'gambar_stnk_img';
+            $allowed_fields['gambar_bpkb'] = 'gambar_bpkb_img';
+        }
+
+        if ($id === '' || !isset($allowed_fields[$field]) || empty($_FILES['photo']['name'])) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Parameter atau file foto tidak valid.',
+            )));
+            return;
+        }
+
+        $upload_dir = FCPATH . 'uploads/' . $img_dir . '/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0755, true);
+        }
+
+        $ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, array('jpg', 'jpeg', 'png', 'webp', 'gif'), true)) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Format file harus JPG, PNG, atau WEBP.',
+            )));
+            return;
+        }
+
+        $safe_id  = preg_replace('/[^a-zA-Z0-9_-]/', '', $id);
+        $filename = $field . '_' . $safe_id . '_' . time() . '.' . $ext;
+
+        $this->load->library('upload');
+        $this->upload->initialize(array(
+            'upload_path'   => $upload_dir,
+            'allowed_types' => 'jpg|jpeg|png|webp|gif',
+            'max_size'      => 10240,
+            'file_name'     => $filename,
+            'overwrite'     => true,
+        ));
+
+        if (!$this->upload->do_upload('photo')) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => strip_tags($this->upload->display_errors('', '')),
+            )));
+            return;
+        }
+
+        $up     = $this->upload->data();
+        $saved  = $up['file_name'];
+        $db_col = $allowed_fields[$field];
+
+        $this->db->where($cfg['pk'], $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $ok = $this->db->update($cfg['table'], array($db_col => $saved));
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'  => true,
+                'message'  => 'Foto aset berhasil diunggah.',
+                'field'    => $field,
+                'filename' => $saved,
+                'url'      => base_url('uploads/' . $img_dir . '/' . $saved) . '?t=' . time(),
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan nama file foto ke database.',
+            )));
+        }
+    }
+
+    /**
+     * Buat / perbarui QR Code untuk seluruh aset KIB B
+     */
+    public function generateAsetQr($jenis = 'kendaraan')
+    {
+        $registry = $this->_get_aset_registry();
+        if (!isset($registry[$jenis]) || $registry[$jenis]['kib'] !== 'KIB B') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Jenis aset tidak valid.',
+            )));
+            return;
+        }
+
+        $cfg       = $registry[$jenis];
+        $id        = trim((string) $this->input->post('id'));
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'ID aset tidak valid.',
+            )));
+            return;
+        }
+
+        $this->db->where($cfg['pk'], $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $row = $this->db->get($cfg['table'])->row();
+        if (!$row) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Data aset tidak ditemukan.',
+            )));
+            return;
+        }
+
+        $code_col = $cfg['code_col'];
+        $kode     = !empty($row->$code_col) ? trim((string) $row->$code_col) : $id;
+
+        $qr_dir = FCPATH . 'uploads/qrbarang/';
+        if (!is_dir($qr_dir)) {
+            @mkdir($qr_dir, 0755, true);
+        }
+
+        $this->qr($kode);
+
+        $qr_file = $kode . '.png';
+        $this->db->where($cfg['pk'], $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $this->db->update($cfg['table'], array('qrcode' => $qr_file));
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'message' => 'QR Code aset berhasil dibuat.',
+            'code'    => $kode,
+            'url'     => base_url('uploads/qrbarang/' . $qr_file) . '?t=' . time(),
+        )));
+    }
+
+    /**
+     * Toggle cepat status_label (0 = Belum Label, 1 = Sudah Label) untuk seluruh KIB B
+     */
+    public function toggleAsetLabel($jenis = 'kendaraan')
+    {
+        $registry = $this->_get_aset_registry();
+        if (!isset($registry[$jenis]) || $registry[$jenis]['kib'] !== 'KIB B') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Jenis aset tidak valid.',
+            )));
+            return;
+        }
+
+        $cfg          = $registry[$jenis];
+        $id           = trim((string) $this->input->post('id'));
+        $status_label = ((int) $this->input->post('status_label') === 1) ? 1 : 0;
+        $wilayahId    = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'ID aset tidak valid.',
+            )));
+            return;
+        }
+
+        $this->db->where($cfg['pk'], $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $ok = $this->db->update($cfg['table'], array(
+            'status_label' => $status_label,
+            'updated_at'   => date('Y-m-d H:i:s'),
+            'updated_by'   => isset($this->jwt->user_id) ? $this->jwt->user_id : null,
+        ));
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'      => true,
+                'status_label' => $status_label,
+                'message'      => $status_label === 1 ? 'Barang ditandai Sudah Label.' : 'Status diubah menjadi Belum Label.',
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal memperbarui status label.',
             )));
         }
     }
@@ -2414,13 +2641,14 @@ class Mobile extends MY_Controller
                     if ($br) $bast_status = (string) $br->status;
                 }
 
-                // Cek foto barang (khususnya kendaraan / alat lainnya)
+                // Cek foto barang (mendukung gambar_komputer_img & gambar_barang_img)
                 $img_barang = '';
                 $img_stnk   = '';
-                if (!empty($row->gambar_barang_img)) {
-                    $folder = $table . '_gambar_barang/';
-                    if (is_file(FCPATH . 'uploads/' . $folder . $row->gambar_barang_img)) {
-                        $img_barang = base_url('uploads/' . $folder . $row->gambar_barang_img);
+                $ic = isset($cfg['img_col']) ? $cfg['img_col'] : 'gambar_barang_img';
+                $id_dir = isset($cfg['img_dir']) ? $cfg['img_dir'] : ($table . '_gambar_barang');
+                if (!empty($row->$ic)) {
+                    if (is_file(FCPATH . 'uploads/' . $id_dir . '/' . $row->$ic)) {
+                        $img_barang = base_url('uploads/' . $id_dir . '/' . $row->$ic);
                     }
                 }
                 if ($jenis === 'kendaraan' && !empty($row->gambar_stnk_img)) {
