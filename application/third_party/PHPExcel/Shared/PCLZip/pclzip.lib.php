@@ -5340,10 +5340,10 @@
 	}
 
 	// ----- Get and memorize the magic_quote value
-	$this->magic_quotes_status = @get_magic_quotes_runtime();
+	$this->magic_quotes_status = function_exists('get_magic_quotes_runtime') ? @get_magic_quotes_runtime() : 0;
 
 	// ----- Disable magic_quotes
-	if ($this->magic_quotes_status == 1) {
+	if ($this->magic_quotes_status == 1 && function_exists('set_magic_quotes_runtime')) {
 	  @set_magic_quotes_runtime(0);
 	}
 

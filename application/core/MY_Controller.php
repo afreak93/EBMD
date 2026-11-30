@@ -366,14 +366,18 @@ class MY_Controller extends CI_Controller
     protected function _encryptIt($q)
     {
         $cryptKey = 'bjtm!@123';
-        $qEncoded = base64_encode(mcrypt_encrypt(MCRYPT_RIJNDAEL_256, md5($cryptKey), $q, MCRYPT_MODE_CBC, md5(md5($cryptKey))));
+        $key = hash('sha256', $cryptKey, true);
+        $iv = substr(hash('sha256', md5($cryptKey)), 0, 16);
+        $qEncoded = base64_encode(openssl_encrypt($q, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv));
         return ($qEncoded);
     }
 
     protected function _decryptIt($q)
     {
         $cryptKey = 'bjtm!@123';
-        $qDecoded = rtrim(mcrypt_decrypt(MCRYPT_RIJNDAEL_256, md5($cryptKey), base64_decode($q), MCRYPT_MODE_CBC, md5(md5($cryptKey))), "\0");
+        $key = hash('sha256', $cryptKey, true);
+        $iv = substr(hash('sha256', md5($cryptKey)), 0, 16);
+        $qDecoded = openssl_decrypt(base64_decode($q), 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
         return ($qDecoded);
     }
 
