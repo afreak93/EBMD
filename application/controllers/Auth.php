@@ -133,8 +133,13 @@ class Auth extends CI_Controller
 
                 $group_id = $this->ion_auth->get_users_groups($user_id)->row()->id;
 
+                $this->load->library('user_agent');
+                $is_mobile = ($this->input->post('mobile_mode') == '1') || $this->agent->is_mobile();
+
                 if ($group_id == 10) {
                     $res['url'] = site_url('profile');
+                } elseif ($is_mobile) {
+                    $res['url'] = site_url('mobile');
                 } else {
                     $res['url'] = site_url('dashboard');
                 }

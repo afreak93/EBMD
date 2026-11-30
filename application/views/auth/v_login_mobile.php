@@ -672,6 +672,7 @@
             <div class="sheet-handle" aria-hidden="true"></div>
 
             <?= form_open(site_url('auth/login_action'), 'class="login-form"', ''); ?>
+                <input type="hidden" name="mobile_mode" value="1" />
             <div class="sheet-head">
                 <h2>Masuk Akun</h2>
                 <p>Gunakan email dan password terdaftar Anda.</p>

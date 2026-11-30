@@ -66,7 +66,7 @@ class MY_Controller extends CI_Controller
                                             group_access.group_id = '" . $this->jwt->group_id . "' 
                                             AND LOWER( link ) = '" . strtolower(get_class($this)) . "'");
 
-        $unRestricClass = array('UbahKataSandi', 'Belanja');
+        $unRestricClass = array('UbahKataSandi', 'Belanja', 'Mobile');
         if (in_array(get_class($this), $unRestricClass)) {
             return;
         }
