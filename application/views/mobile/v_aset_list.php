@@ -1281,7 +1281,8 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                 </div>
                 <?php endif; ?>
             </div>
-            <input type="file" id="vehPhotoInput" accept="image/*" capture="environment" style="display:none;" />
+            <input type="file" id="vehPhotoCamInput" accept="image/*" capture="environment" style="display:none;" />
+            <input type="file" id="vehPhotoGalInput" accept="image/*" style="display:none;" />
         </div>
 
         <!-- QR CODE ASET -->
@@ -2067,13 +2068,34 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                     doToggleLabel(activeItemIdx, $(this));
                 }
             });
-            // Trigger kamera / galeri untuk upload foto aset (dan STNK/BPKB pada kendaraan)
+            // Tampilkan pilihan Kamera atau Galeri saat ambil foto aset
             $('.bs-cam-btn').on('click', function() {
                 activeUploadField = $(this).data('upload-field');
-                $('#vehPhotoInput').val('').trigger('click');
+                if (typeof swal === 'function') {
+                    swal({
+                        title: 'Pilih Sumber Foto',
+                        text: 'Ambil foto langsung dari kamera atau pilih dari galeri?',
+                        type: 'question',
+                        showCancelButton: true,
+                        confirmButtonColor: '#0b2d52',
+                        cancelButtonColor: '#0284c7',
+                        confirmButtonText: '<i class="fa fa-camera"></i> Kamera',
+                        cancelButtonText: '<i class="fa fa-image"></i> Galeri'
+                    }).then(function(res) {
+                        if (res === true || (res && res.value)) {
+                            $('#vehPhotoCamInput').val('').trigger('click');
+                        }
+                    }, function(dismiss) {
+                        if (dismiss === 'cancel') {
+                            $('#vehPhotoGalInput').val('').trigger('click');
+                        }
+                    });
+                } else {
+                    $('#vehPhotoGalInput').val('').trigger('click');
+                }
             });
 
-            $('#vehPhotoInput').on('change', function() {
+            $('#vehPhotoCamInput, #vehPhotoGalInput').on('change', function() {
                 var file = this.files && this.files[0];
                 var item = itemCache[activeItemIdx];
                 if (!file || !item || !activeUploadField) return;

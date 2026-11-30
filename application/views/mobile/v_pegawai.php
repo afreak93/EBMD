@@ -645,10 +645,16 @@
                 <div style="flex:1; min-width:0;">
                     <div style="font-size:12px; font-weight:800; color:#0f172a;">Foto Pegawai</div>
                     <div style="font-size:11px; color:#64748b; margin-top:2px;">JPG / PNG / WEBP (opsional)</div>
-                    <button type="button" id="btnPickPegFoto" style="margin-top:6px; border:none; border-radius:9px; padding:6px 12px; background:#0b2d52; color:#fff; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
-                        <i class="fa fa-camera"></i> Pilih / Ambil Foto
-                    </button>
-                    <input type="file" id="pm_foto" name="foto_pegawai" accept="image/*" style="display:none;" />
+                    <div style="display:flex; gap:6px; margin-top:7px;">
+                        <button type="button" id="btnPickPegCam" style="flex:1; border:none; border-radius:9px; padding:7px 8px; background:#0b2d52; color:#fff; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;">
+                            <i class="fa fa-camera"></i> Kamera
+                        </button>
+                        <button type="button" id="btnPickPegGal" style="flex:1; border:1.5px solid #cbd5e1; border-radius:9px; padding:7px 8px; background:#fff; color:#0b2d52; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;">
+                            <i class="fa fa-image"></i> Galeri
+                        </button>
+                    </div>
+                    <input type="file" id="pm_foto_cam" accept="image/*" capture="environment" style="display:none;" />
+                    <input type="file" id="pm_foto_gal" accept="image/*" style="display:none;" />
                 </div>
             </div>
 
@@ -803,8 +809,11 @@
             if (e.target === this) closeDetailSheet();
         });
 
+        var selectedPegFotoFile = null;
+
         function openSheet(item) {
-            $('#pm_foto').val('');
+            selectedPegFotoFile = null;
+            $('#pm_foto_cam, #pm_foto_gal').val('');
             if (item) {
                 $('#psTitle').text('Ubah Data Pegawai');
                 $('#pm_id').val(item.id_pegawai);
@@ -830,13 +839,18 @@
             $('#pegFormSheet').addClass('open');
         }
 
-        $('#btnPickPegFoto').on('click', function() {
-            $('#pm_foto').trigger('click');
+        $('#btnPickPegCam').on('click', function() {
+            $('#pm_foto_cam').val('').trigger('click');
         });
 
-        $('#pm_foto').on('change', function() {
+        $('#btnPickPegGal').on('click', function() {
+            $('#pm_foto_gal').val('').trigger('click');
+        });
+
+        $('#pm_foto_cam, #pm_foto_gal').on('change', function() {
             var file = this.files && this.files[0];
             if (!file) return;
+            selectedPegFotoFile = file;
             var reader = new FileReader();
             reader.onload = function(ev) {
                 $('#pmFotoPreview').html('<img src="' + ev.target.result + '" alt="Preview" />');
@@ -1015,6 +1029,9 @@
             $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
 
             var fd = new FormData(this);
+            if (selectedPegFotoFile) {
+                fd.append('foto_pegawai', selectedPegFotoFile);
+            }
             fd.append(csrfName, csrfHash);
             $.ajax({
                 url: '<?= site_url('mobile/savePegawai') ?>',
