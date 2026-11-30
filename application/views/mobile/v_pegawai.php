@@ -1,0 +1,767 @@
+<style>
+    .peg-hero {
+        background: linear-gradient(135deg, #07162b 0%, #0d2c54 55%, #0284c7 100%);
+        color: #ffffff;
+        border-radius: 20px;
+        padding: 18px;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: 0 10px 24px rgba(7, 22, 43, 0.22);
+    }
+
+    .peg-hero h2 {
+        font-size: 18px;
+        font-weight: 800;
+        margin-top: 2px;
+    }
+
+    .peg-hero p {
+        font-size: 12px;
+        color: #bae6fd;
+        margin-top: 2px;
+    }
+
+    .btn-add-peg {
+        border: none;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #0b2d52;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 800;
+        padding: 10px 14px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+    }
+
+    .peg-filter-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 12px;
+        margin-bottom: 14px;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .pf-search-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .pf-search-wrap .fa-search {
+        position: absolute;
+        left: 14px;
+        color: #94a3b8;
+        font-size: 14px;
+    }
+
+    .pf-search-input {
+        width: 100%;
+        height: 44px;
+        padding: 0 36px 0 40px;
+        border-radius: 12px;
+        border: 1.5px solid #e2e8f0;
+        background: #f8fafc;
+        font-family: inherit;
+        font-size: 14.5px;
+        color: #0f172a;
+        outline: none;
+    }
+
+    .pf-search-input:focus {
+        background: #ffffff;
+        border-color: #0284c7;
+    }
+
+    .pf-clear {
+        position: absolute;
+        right: 8px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: none;
+        background: #e2e8f0;
+        color: #475569;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .pf-tabs {
+        display: flex;
+        gap: 8px;
+        margin-top: 11px;
+    }
+
+    .pf-tab {
+        border: 1.5px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        padding: 6px 13px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .pf-tab.active {
+        background: #0b2d52;
+        border-color: #0b2d52;
+        color: #ffffff;
+    }
+
+    .pf-meta {
+        margin-top: 10px;
+        font-size: 11.5px;
+        color: #64748b;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .peg-feed {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .peg-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #10b981;
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .peg-card.nonaktif {
+        border-left-color: #94a3b8;
+        opacity: 0.85;
+    }
+
+    .pc-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .pc-left {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+    }
+
+    .pc-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: 15px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .peg-card.nonaktif .pc-avatar {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .pc-name {
+        font-size: 14px;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.25;
+    }
+
+    .pc-nip {
+        font-size: 11.5px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+
+    .pc-badge {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 3px 8px;
+        border-radius: 999px;
+        text-transform: uppercase;
+        flex-shrink: 0;
+    }
+
+    .pc-badge.aktif { background: #dcfce7; color: #15803d; }
+    .pc-badge.nonaktif { background: #fee2e2; color: #b91c1c; }
+
+    .pc-info {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #475569;
+        line-height: 1.45;
+    }
+
+    .pc-actions {
+        margin-top: 11px;
+        padding-top: 10px;
+        border-top: 1px dashed #e2e8f0;
+        display: flex;
+        gap: 8px;
+    }
+
+    .pc-btn {
+        flex: 1;
+        height: 36px;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+    }
+
+    .pc-btn.edit {
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #0b2d52;
+    }
+
+    .pc-btn.deact {
+        border: 1.5px solid #fecaca;
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    .pc-btn.act {
+        border: 1.5px solid #a7f3d0;
+        background: #ecfdf5;
+        color: #059669;
+    }
+
+    .pf-state {
+        margin-top: 14px;
+        text-align: center;
+        font-size: 13px;
+        color: #64748b;
+        padding: 16px;
+        display: none;
+    }
+
+    .pf-more-btn {
+        width: 100%;
+        height: 46px;
+        margin-top: 14px;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 14px;
+        background: #ffffff;
+        color: #0b2d52;
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: none;
+    }
+
+    /* Bottom Sheet Form Pegawai */
+    .ps-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(7, 22, 43, 0.56);
+        backdrop-filter: blur(3px);
+        z-index: 90;
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+    }
+
+    .ps-backdrop.open { display: flex; }
+
+    .ps-sheet {
+        width: 100%;
+        max-width: 480px;
+        max-height: 86vh;
+        background: #ffffff;
+        border-radius: 26px 26px 0 0;
+        padding: 12px 20px calc(env(safe-area-inset-bottom, 14px) + 20px);
+        overflow-y: auto;
+        box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.28);
+    }
+
+    .ps-handle {
+        width: 42px;
+        height: 5px;
+        border-radius: 99px;
+        background: #cbd5e1;
+        margin: 0 auto 14px;
+    }
+
+    .ps-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #f1f5f9;
+        margin-bottom: 14px;
+    }
+
+    .ps-head h3 {
+        font-size: 16px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .ps-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        border: none;
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 18px;
+        cursor: pointer;
+    }
+
+    .ps-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .ps-field {
+        margin-bottom: 10px;
+    }
+
+    .ps-field.full {
+        grid-column: 1 / -1;
+    }
+
+    .ps-field label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 4px;
+    }
+
+    .ps-input {
+        width: 100%;
+        height: 44px;
+        padding: 0 12px;
+        border-radius: 11px;
+        border: 1.5px solid #cbd5e1;
+        background: #f8fafc;
+        font-family: inherit;
+        font-size: 14.5px;
+        color: #0f172a;
+        outline: none;
+    }
+
+    .ps-input:focus {
+        background: #ffffff;
+        border-color: #0284c7;
+    }
+
+    textarea.ps-input {
+        height: 70px;
+        padding: 8px 12px;
+        resize: vertical;
+    }
+
+    .ps-actions {
+        margin-top: 14px;
+        display: flex;
+        gap: 8px;
+    }
+
+    .ps-cancel {
+        flex: 0.4;
+        height: 46px;
+        border-radius: 12px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #475569;
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .ps-save {
+        flex: 0.6;
+        height: 46px;
+        border-radius: 12px;
+        border: none;
+        background: linear-gradient(135deg, #0b2d52 0%, #0284c7 100%);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+</style>
+
+<section class="peg-hero">
+    <div>
+        <small style="font-size:11px; color:#bae6fd; font-weight:700;">KELOLA DATA SDM</small>
+        <h2>Data Pegawai</h2>
+        <p>Tambah, ubah, atau nonaktifkan pegawai</p>
+    </div>
+    <button type="button" id="btnOpenAddPeg" class="btn-add-peg">
+        <i class="fa fa-plus"></i> Tambah
+    </button>
+</section>
+
+<div class="peg-filter-card">
+    <div class="pf-search-wrap">
+        <i class="fa fa-search"></i>
+        <input type="text" id="pfSearch" class="pf-search-input" placeholder="Cari nama pegawai, NIP, jabatan..." />
+        <button type="button" id="pfClear" class="pf-clear" aria-label="Hapus">&times;</button>
+    </div>
+
+    <div class="pf-tabs">
+        <button type="button" class="pf-tab active" data-status="">Semua</button>
+        <button type="button" class="pf-tab" data-status="1">Aktif</button>
+        <button type="button" class="pf-tab" data-status="0">Nonaktif</button>
+    </div>
+
+    <div class="pf-meta">
+        <span>Menampilkan <strong id="pfLoaded">0</strong> dari <strong id="pfTotal">0</strong> pegawai</span>
+        <span>Master Pegawai</span>
+    </div>
+</div>
+
+<div id="pfFeed" class="peg-feed"></div>
+<div id="pfLoading" class="pf-state"><i class="fa fa-circle-o-notch fa-spin"></i> Memuat data pegawai...</div>
+<button type="button" id="pfLoadMore" class="pf-more-btn"><i class="fa fa-chevron-down"></i> Muat 20 Pegawai Berikutnya</button>
+<div id="pfEmpty" class="pf-state"><i class="fa fa-users" style="font-size:22px; display:block; margin-bottom:6px;"></i> Data pegawai tidak ditemukan.</div>
+<div id="pfEnd" class="pf-state"><i class="fa fa-check-circle" style="color:#10b981;"></i> Seluruh data pegawai telah ditampilkan.</div>
+
+<!-- BOTTOM SHEET TAMBAH / UBAH PEGAWAI -->
+<div id="pegFormSheet" class="ps-backdrop" role="dialog" aria-modal="true">
+    <div class="ps-sheet">
+        <div class="ps-handle"></div>
+        <div class="ps-head">
+            <h3 id="psTitle">Tambah Pegawai</h3>
+            <button type="button" id="psClose" class="ps-close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <form id="pegMobileForm">
+            <input type="hidden" id="pm_id" name="id_pegawai" value="" />
+            <div class="ps-grid">
+                <div class="ps-field full">
+                    <label for="pm_nama">Nama Pegawai *</label>
+                    <input type="text" id="pm_nama" name="nama_pegawai" class="ps-input" placeholder="Nama lengkap & gelar" required />
+                </div>
+                <div class="ps-field full">
+                    <label for="pm_nip">NIP</label>
+                    <input type="text" id="pm_nip" name="nip" class="ps-input" placeholder="Nomor Induk Pegawai" />
+                </div>
+                <div class="ps-field">
+                    <label for="pm_pangkat">Pangkat</label>
+                    <input type="text" id="pm_pangkat" name="pangkat" class="ps-input" placeholder="Mis. Penata" />
+                </div>
+                <div class="ps-field">
+                    <label for="pm_gol">Gol / Ruang</label>
+                    <input type="text" id="pm_gol" name="gol_ruang" class="ps-input" placeholder="Mis. III/c" />
+                </div>
+                <div class="ps-field full">
+                    <label for="pm_jabatan">Jabatan</label>
+                    <input type="text" id="pm_jabatan" name="jabatan" class="ps-input" placeholder="Jabatan pegawai" />
+                </div>
+                <div class="ps-field full">
+                    <label for="pm_telp">No. Telepon / WhatsApp</label>
+                    <input type="tel" id="pm_telp" name="telepon" class="ps-input" placeholder="Contoh: 628123456789" />
+                </div>
+                <div class="ps-field full">
+                    <label for="pm_alamat">Alamat</label>
+                    <textarea id="pm_alamat" name="alamat" class="ps-input" placeholder="Alamat tempat tinggal"></textarea>
+                </div>
+            </div>
+            <div class="ps-actions">
+                <button type="button" id="psCancel" class="ps-cancel">Batal</button>
+                <button type="submit" id="psSaveBtn" class="ps-save"><i class="fa fa-save"></i> Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function($) {
+        var csrfName = '<?= $this->security->get_csrf_token_name() ?>';
+        var csrfHash = '<?= $this->security->get_csrf_hash() ?>';
+        var start = 0;
+        var length = 20;
+        var total = 0;
+        var loading = false;
+        var hasMore = true;
+        var statusFilter = '';
+        var searchQuery = '';
+        var searchTimer = null;
+        var pegCache = [];
+
+        function esc(str) {
+            return $('<div>').text(str == null ? '' : String(str)).html();
+        }
+
+        function openSheet(item) {
+            if (item) {
+                $('#psTitle').text('Ubah Data Pegawai');
+                $('#pm_id').val(item.id_pegawai);
+                $('#pm_nama').val(item.nama_pegawai);
+                $('#pm_nip').val(item.nip);
+                $('#pm_pangkat').val(item.pangkat);
+                $('#pm_gol').val(item.gol_ruang);
+                $('#pm_jabatan').val(item.jabatan);
+                $('#pm_telp').val(item.telepon);
+                $('#pm_alamat').val(item.alamat);
+            } else {
+                $('#psTitle').text('Tambah Pegawai Baru');
+                $('#pegMobileForm')[0].reset();
+                $('#pm_id').val('');
+            }
+            $('#pegFormSheet').addClass('open');
+        }
+
+        function closeSheet() {
+            $('#pegFormSheet').removeClass('open');
+        }
+
+        $('#btnOpenAddPeg').on('click', function() { openSheet(null); });
+        $('#psClose, #psCancel').on('click', closeSheet);
+        $('#pegFormSheet').on('click', function(e) {
+            if (e.target === this) closeSheet();
+        });
+
+        function fetchPegawai(reset) {
+            if (reset) {
+                start = 0;
+                hasMore = true;
+                pegCache = [];
+                $('#pfFeed').empty();
+                $('#pfEmpty, #pfEnd, #pfLoadMore').hide();
+            }
+            if (loading || !hasMore) return;
+
+            loading = true;
+            $('#pfLoading').show();
+            $('#pfLoadMore').hide();
+
+            var payload = {
+                start: start,
+                length: length,
+                status: statusFilter,
+                fsearch: searchQuery
+            };
+            payload[csrfName] = csrfHash;
+
+            $.ajax({
+                url: '<?= site_url('mobile/getPegawaiFeed') ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: payload,
+                success: function(res) {
+                    loading = false;
+                    $('#pfLoading').hide();
+
+                    var items = (res && res.items) ? res.items : [];
+                    total = (res && res.total !== undefined) ? parseInt(res.total, 10) : 0;
+                    $('#pfTotal').text(total);
+
+                    if (items.length === 0) {
+                        hasMore = false;
+                        if (start === 0) $('#pfEmpty').show(); else $('#pfEnd').show();
+                        $('#pfLoaded').text($('#pfFeed .peg-card').length);
+                        return;
+                    }
+
+                    var html = '';
+                    for (var i = 0; i < items.length; i++) {
+                        var p = items[i];
+                        var idx = pegCache.push(p) - 1;
+                        var isAktif = parseInt(p.status_aktif, 10) === 1;
+                        var init = (p.nama_pegawai || 'P').trim().charAt(0).toUpperCase();
+                        var pangkatGol = [p.pangkat, p.gol_ruang].filter(Boolean).join(' · ');
+
+                        html += '<article class="peg-card ' + (isAktif ? '' : 'nonaktif') + '" data-idx="' + idx + '">'
+                            + '<div class="pc-top">'
+                                + '<div class="pc-left">'
+                                    + '<div class="pc-avatar">' + esc(init) + '</div>'
+                                    + '<div>'
+                                        + '<div class="pc-name">' + esc(p.nama_pegawai) + '</div>'
+                                        + '<div class="pc-nip">' + (p.nip ? 'NIP: ' + esc(p.nip) : 'NIP: -') + '</div>'
+                                    + '</div>'
+                                + '</div>'
+                                + '<span class="pc-badge ' + (isAktif ? 'aktif' : 'nonaktif') + '">' + (isAktif ? 'Aktif' : 'Nonaktif') + '</span>'
+                            + '</div>'
+                            + '<div class="pc-info">'
+                                + (p.jabatan ? '<div><i class="fa fa-briefcase"></i> ' + esc(p.jabatan) + '</div>' : '')
+                                + (pangkatGol ? '<div><i class="fa fa-star-o"></i> ' + esc(pangkatGol) + '</div>' : '')
+                                + (p.telepon ? '<div><i class="fa fa-phone"></i> ' + esc(p.telepon) + '</div>' : '')
+                            + '</div>'
+                            + '<div class="pc-actions">'
+                                + '<button type="button" class="pc-btn edit js-peg-edit" data-idx="' + idx + '"><i class="fa fa-pencil"></i> Ubah</button>'
+                                + (isAktif
+                                    ? '<button type="button" class="pc-btn deact js-peg-toggle" data-idx="' + idx + '" data-next="0"><i class="fa fa-ban"></i> Nonaktifkan</button>'
+                                    : '<button type="button" class="pc-btn act js-peg-toggle" data-idx="' + idx + '" data-next="1"><i class="fa fa-check"></i> Aktifkan</button>')
+                            + '</div>'
+                        + '</article>';
+                    }
+
+                    $('#pfFeed').append(html);
+                    start += items.length;
+                    var loaded = $('#pfFeed .peg-card').length;
+                    $('#pfLoaded').text(loaded);
+
+                    if (loaded >= total || items.length < length) {
+                        hasMore = false;
+                        $('#pfEnd').show();
+                    } else {
+                        $('#pfLoadMore').show();
+                    }
+                },
+                error: function() {
+                    loading = false;
+                    hasMore = false;
+                    $('#pfLoading').hide();
+                    $('#pfLoadMore').show().text('Gagal memuat. Ketuk untuk coba lagi');
+                }
+            });
+        }
+
+        fetchPegawai(true);
+
+        $('#pfFeed').on('click', '.js-peg-edit', function() {
+            var idx = parseInt($(this).data('idx'), 10);
+            if (pegCache[idx]) openSheet(pegCache[idx]);
+        });
+
+        $('#pfFeed').on('click', '.js-peg-toggle', function() {
+            var idx = parseInt($(this).data('idx'), 10);
+            var nextStatus = parseInt($(this).data('next'), 10);
+            var p = pegCache[idx];
+            if (!p) return;
+
+            var title = nextStatus === 0 ? 'Nonaktifkan Pegawai?' : 'Aktifkan Pegawai?';
+            var text  = nextStatus === 0
+                ? 'Pegawai "' + p.nama_pegawai + '" akan dinonaktifkan dan tidak muncul pada pilihan pemegang aset baru.'
+                : 'Pegawai "' + p.nama_pegawai + '" akan diaktifkan kembali.';
+
+            function runToggle() {
+                var payload = { id_pegawai: p.id_pegawai, status_aktif: nextStatus };
+                payload[csrfName] = csrfHash;
+                $.ajax({
+                    url: '<?= site_url('mobile/togglePegawaiStatus') ?>',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: payload,
+                    success: function(res) {
+                        if (res && res.success) {
+                            fetchPegawai(true);
+                            if (typeof swal === 'function') {
+                                swal({ title: 'Berhasil!', text: res.message, type: 'success', timer: 1300, showConfirmButton: false });
+                            }
+                        } else if (typeof swal === 'function') {
+                            swal({ title: 'Gagal', text: (res && res.message) ? res.message : 'Gagal mengubah status.', type: 'error', confirmButtonColor: '#0b2d52' });
+                        }
+                    }
+                });
+            }
+
+            if (typeof swal === 'function') {
+                swal({
+                    title: title,
+                    text: text,
+                    type: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: nextStatus === 0 ? '#dc2626' : '#059669',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: nextStatus === 0 ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan',
+                    cancelButtonText: 'Batal'
+                }).then(function(r) {
+                    if (r === true || (r && r.value)) runToggle();
+                });
+            } else if (confirm(text)) {
+                runToggle();
+            }
+        });
+
+        $('#pegMobileForm').on('submit', function(e) {
+            e.preventDefault();
+            var $btn = $('#psSaveBtn');
+            var orig = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
+
+            var data = $(this).serialize() + '&' + encodeURIComponent(csrfName) + '=' + encodeURIComponent(csrfHash);
+            $.ajax({
+                url: '<?= site_url('mobile/savePegawai') ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: data,
+                success: function(res) {
+                    if (res && res.success) {
+                        closeSheet();
+                        fetchPegawai(true);
+                        if (typeof swal === 'function') {
+                            swal({ title: 'Berhasil!', text: res.message, type: 'success', timer: 1300, showConfirmButton: false });
+                        }
+                    } else if (typeof swal === 'function') {
+                        swal({ title: 'Gagal', text: (res && res.message) ? res.message : 'Gagal menyimpan pegawai.', type: 'error', confirmButtonColor: '#0b2d52' });
+                    }
+                },
+                error: function() {
+                    if (typeof swal === 'function') {
+                        swal({ title: 'Error', text: 'Terjadi kesalahan koneksi ke server.', type: 'error', confirmButtonColor: '#0b2d52' });
+                    }
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(orig);
+                }
+            });
+        });
+
+        $('#pfLoadMore').on('click', function() {
+            hasMore = true;
+            fetchPegawai(false);
+        });
+
+        $('.pf-tab').on('click', function() {
+            $('.pf-tab').removeClass('active');
+            $(this).addClass('active');
+            statusFilter = String($(this).data('status') !== undefined ? $(this).data('status') : '');
+            fetchPegawai(true);
+        });
+
+        $('#pfSearch').on('input', function() {
+            var val = $(this).val().trim();
+            $('#pfClear').css('display', val.length ? 'flex' : 'none');
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(function() {
+                searchQuery = val;
+                fetchPegawai(true);
+            }, 350);
+        });
+
+        $('#pfClear').on('click', function() {
+            $('#pfSearch').val('');
+            $(this).hide();
+            searchQuery = '';
+            fetchPegawai(true);
+        });
+    })(jQuery);
+</script>

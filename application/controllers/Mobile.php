@@ -492,13 +492,35 @@ class Mobile extends MY_Controller
             $where_sql = ' WHERE kode_lokasi = ' . $this->db->escape($wilayahId);
         }
 
-        $summary = $this->db->query("SELECT COUNT(*) AS jml, COALESCE(SUM(nilai_perolehan), 0) AS total_nilai FROM {$cfg['table']}{$where_sql}")->row();
+        $has_status_label = $this->db->field_exists('status_label', $cfg['table']);
+        if ($has_status_label) {
+            $summary = $this->db->query(
+                "SELECT COUNT(*) AS jml, "
+                . "COALESCE(SUM(nilai_perolehan), 0) AS total_nilai, "
+                . "COALESCE(SUM(CASE WHEN status_label = 1 THEN 1 ELSE 0 END), 0) AS jml_label, "
+                . "COALESCE(SUM(CASE WHEN status_label = 1 THEN nilai_perolehan ELSE 0 END), 0) AS nilai_label "
+                . "FROM {$cfg['table']}{$where_sql}"
+            )->row();
+        } else {
+            $summary = $this->db->query("SELECT COUNT(*) AS jml, COALESCE(SUM(nilai_perolehan), 0) AS total_nilai FROM {$cfg['table']}{$where_sql}")->row();
+        }
+
+        $total_items   = $summary ? (int) $summary->jml : 0;
+        $total_nilai   = $summary ? (float) $summary->total_nilai : 0;
+        $labeled_items = ($has_status_label && $summary) ? (int) $summary->jml_label : 0;
+        $labeled_nilai = ($has_status_label && $summary) ? (float) $summary->nilai_label : 0;
 
         $data = array(
-            'jenis'       => $jenis,
-            'cfg'         => $cfg,
-            'total_items' => $summary ? (int) $summary->jml : 0,
-            'total_nilai' => $summary ? (float) $summary->total_nilai : 0,
+            'jenis'            => $jenis,
+            'cfg'              => $cfg,
+            'total_items'      => $total_items,
+            'total_nilai'      => $total_nilai,
+            'has_status_label' => $has_status_label,
+            'labeled_items'    => $labeled_items,
+            'labeled_nilai'    => $labeled_nilai,
+            'pct_label_items'  => $total_items > 0 ? round(($labeled_items / $total_items) * 100, 1) : 0,
+            'pct_label_nilai'  => $total_nilai > 0 ? round(($labeled_nilai / $total_nilai) * 100, 1) : 0,
+            'kondisi_list'     => ($jenis === 'kendaraan') ? $this->db->query("SELECT id_master_kondisi, nama_kondisi FROM master_kondisi ORDER BY id_master_kondisi ASC")->result() : array(),
         );
 
         $this->_render_mobile('mobile/v_aset_list', $data, 'aset', $cfg['kib'] . ' · ' . $cfg['title']);
@@ -560,6 +582,30 @@ class Mobile extends MY_Controller
             . "LIMIT {$start}, {$length}"
         )->result();
 
+        // Ambil status BAST terbaru (aktif / draft / selesai / belum) secara batch untuk 20 item halaman ini
+        $bastStatusMap = array();
+        if (!empty($rows) && $this->db->table_exists('bast_aset')) {
+            $idList = array();
+            foreach ($rows as $r) {
+                $aid = isset($r->{$cfg['pk']}) ? (string) $r->{$cfg['pk']} : '';
+                if ($aid !== '') $idList[] = $this->db->escape($aid);
+            }
+            if (!empty($idList)) {
+                $bRows = $this->db->query(
+                    "SELECT aset_id, status FROM bast_aset "
+                    . "WHERE jenis_aset = " . $this->db->escape($jenis)
+                    . " AND aset_id IN (" . implode(',', $idList) . ") "
+                    . "ORDER BY FIELD(status, 'aktif', 'draft', 'selesai'), id_bast DESC"
+                )->result();
+                foreach ($bRows as $br) {
+                    $k = (string) $br->aset_id;
+                    if (!isset($bastStatusMap[$k])) {
+                        $bastStatusMap[$k] = (string) $br->status;
+                    }
+                }
+            }
+        }
+
         $items = array();
         foreach ($rows as $r) {
             $code_col = $cfg['code_col'];
@@ -575,9 +621,10 @@ class Mobile extends MY_Controller
             $nilai    = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
             $peg_nama = isset($r->_pegawai_nama) && trim((string) $r->_pegawai_nama) !== '' ? trim((string) $r->_pegawai_nama) : '';
             $ruang_nm = isset($r->_ruangan_nama) && trim((string) $r->_ruangan_nama) !== '' ? trim((string) $r->_ruangan_nama) : '';
+            $aid_str  = isset($r->{$cfg['pk']}) ? (string) $r->{$cfg['pk']} : '';
 
             $item = array(
-                'id'           => isset($r->{$cfg['pk']}) ? $r->{$cfg['pk']} : '',
+                'id'           => $aid_str,
                 'code'         => isset($r->$code_col) && $r->$code_col !== '' ? (string) $r->$code_col : '-',
                 'name'         => isset($r->$name_col) && $r->$name_col !== '' ? (string) $r->$name_col : 'Tanpa Nama',
                 'subtitle'     => isset($r->$sub_col) && trim((string) $r->$sub_col) !== '' ? (string) $r->$sub_col : '-',
@@ -586,10 +633,11 @@ class Mobile extends MY_Controller
                 'nilai'        => $nilai,
                 'nilai_fmt'    => 'Rp ' . number_format($nilai, 0, ',', '.'),
                 'coords_url'   => isset($r->url_kordinat) && trim((string) $r->url_kordinat) !== '' ? trim((string) $r->url_kordinat) : '',
-                'pegawai_id'   => isset($r->pegawai_id) ? (int) $r->pegawai_id : 0,
+                'pegawai_id'   => isset($r->pegawai_id) ? trim((string) $r->pegawai_id) : '',
                 'pegawai_nama' => $peg_nama !== '' ? $peg_nama : 'Belum ditetapkan',
-                'ruangan_id'   => isset($r->ruangan_id) ? (int) $r->ruangan_id : 0,
+                'ruangan_id'   => isset($r->ruangan_id) ? trim((string) $r->ruangan_id) : '',
                 'ruangan_nama' => $ruang_nm !== '' ? $ruang_nm : 'Belum ditetapkan',
+                'bast_status'  => isset($bastStatusMap[$aid_str]) ? $bastStatusMap[$aid_str] : 'belum',
                 'details'      => $details,
             );
 
@@ -607,6 +655,35 @@ class Mobile extends MY_Controller
                     ? base_url('uploads/data_alat_angkutan_gambar_barang/' . $fk) : '';
                 $item['img_qr'] = ($fq !== '' && is_file(FCPATH . 'uploads/qrbarang/' . $fq))
                     ? base_url('uploads/qrbarang/' . $fq) : '';
+
+                $clean_date = function($val) {
+                    $s = trim((string) ($val ?? ''));
+                    return ($s !== '' && $s !== '0000-00-00') ? substr($s, 0, 10) : '';
+                };
+
+                $item['raw'] = array(
+                    'nama_alat_angkutan'    => (string) ($r->nama_alat_angkutan ?? ''),
+                    'merk'                  => (string) ($r->merk ?? ''),
+                    'tipe'                  => (string) ($r->tipe ?? ''),
+                    'kapasitas_mesin'       => (string) ($r->kapasitas_mesin ?? ''),
+                    'warna'                 => (string) ($r->warna ?? ''),
+                    'nomor_polisi'          => (string) ($r->nomor_polisi ?? ''),
+                    'nomor_rangka'          => (string) ($r->nomor_rangka ?? ''),
+                    'nomor_mesin'           => (string) ($r->nomor_mesin ?? ''),
+                    'nomor_bpkb'            => (string) ($r->nomor_bpkb ?? ''),
+                    'tgl_bpkb'              => $clean_date($r->tgl_bpkb ?? ''),
+                    'tgl_stnk_tahunan'      => $clean_date($r->tgl_stnk_tahunan ?? ''),
+                    'tgl_stnk_lima_tahunan' => $clean_date($r->tgl_stnk_lima_tahunan ?? ''),
+                    'tahun_pembuatan'       => (string) ($r->tahun_pembuatan ?? ''),
+                    'tahun_perolehan'       => (string) ($r->tahun_perolehan ?? ''),
+                    'kondisi_id'            => isset($r->kondisi_id) ? (int) $r->kondisi_id : 0,
+                    'asal_usul'             => (string) ($r->asal_usul ?? ''),
+                    'nilai_baru'            => isset($r->nilai_baru) ? (float) $r->nilai_baru : 0,
+                    'nilai_perolehan'       => isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0,
+                    'calon_penghapusan'     => isset($r->calon_penghapusan) ? (int) $r->calon_penghapusan : 0,
+                    'status_label'          => isset($r->status_label) ? (int) $r->status_label : 0,
+                    'keterangan'            => (string) ($r->keterangan ?? ''),
+                );
             }
 
             $items[] = $item;
@@ -625,11 +702,12 @@ class Mobile extends MY_Controller
     public function getPegawaiList()
     {
         $q = trim((string) $this->input->post('q'));
-        $where_sql = '';
+        $where = array('(status_aktif = 1 OR status_aktif IS NULL)');
         if ($q !== '') {
             $kw = $this->db->escape_like_str(strtolower($q));
-            $where_sql = " WHERE LOWER(COALESCE(nama_pegawai, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(nip, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(jabatan, '')) LIKE '%{$kw}%'";
+            $where[] = "(LOWER(COALESCE(nama_pegawai, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(nip, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(jabatan, '')) LIKE '%{$kw}%')";
         }
+        $where_sql = ' WHERE ' . implode(' AND ', $where);
 
         $rows = $this->db->query(
             "SELECT id_pegawai, nama_pegawai, nip, jabatan FROM pegawai{$where_sql} ORDER BY nama_pegawai ASC LIMIT 60"
@@ -638,7 +716,7 @@ class Mobile extends MY_Controller
         $list = array();
         foreach ($rows as $r) {
             $list[] = array(
-                'id'      => (int) $r->id_pegawai,
+                'id'      => (string) $r->id_pegawai,
                 'nama'    => (string) ($r->nama_pegawai ?? ''),
                 'nip'     => (string) ($r->nip ?? ''),
                 'jabatan' => (string) ($r->jabatan ?? ''),
@@ -667,10 +745,10 @@ class Mobile extends MY_Controller
 
         $cfg        = $registry[$jenis];
         $id         = trim((string) $this->input->post('id'));
-        $pegawai_id = (int) $this->input->post('pegawai_id');
+        $pegawai_id = trim((string) $this->input->post('pegawai_id'));
         $wilayahId  = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
 
-        if ($id === '' || $pegawai_id <= 0) {
+        if ($id === '' || $pegawai_id === '' || $pegawai_id === '0') {
             $this->output->set_content_type('application/json')->set_output(json_encode(array(
                 'success' => false,
                 'message' => 'Pilih pegawai terlebih dahulu.',
@@ -678,13 +756,30 @@ class Mobile extends MY_Controller
             return;
         }
 
-        $peg = $this->db->query("SELECT id_pegawai, nama_pegawai FROM pegawai WHERE id_pegawai = " . $pegawai_id)->row();
+        $peg = $this->db->query("SELECT id_pegawai, nama_pegawai FROM pegawai WHERE id_pegawai = " . $this->db->escape($pegawai_id))->row();
         if (!$peg) {
             $this->output->set_content_type('application/json')->set_output(json_encode(array(
                 'success' => false,
                 'message' => 'Data pegawai tidak ditemukan.',
             )));
             return;
+        }
+
+        // Cek apakah aset masih memiliki BAST aktif/draft atas nama pegawai lain
+        if ($this->db->table_exists('bast_aset')) {
+            $activeBast = $this->db->query(
+                "SELECT id_bast, pegawai_id, nomor_bast FROM bast_aset "
+                . "WHERE jenis_aset = " . $this->db->escape($jenis)
+                . " AND aset_id = " . $this->db->escape($id)
+                . " AND status IN ('draft', 'aktif') LIMIT 1"
+            )->row();
+            if ($activeBast && trim((string) $activeBast->pegawai_id) !== $pegawai_id) {
+                $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                    'success' => false,
+                    'message' => 'Aset masih terikat BAST (' . $activeBast->nomor_bast . '). Selesaikan BAST lama dengan mengunggah BAST Pengembalian terlebih dahulu.',
+                )));
+                return;
+            }
         }
 
         $this->db->where($cfg['pk'], $id);
@@ -697,13 +792,14 @@ class Mobile extends MY_Controller
             $this->output->set_content_type('application/json')->set_output(json_encode(array(
                 'success'      => true,
                 'message'      => 'Pemegang aset berhasil diperbarui.',
-                'pegawai_id'   => (int) $peg->id_pegawai,
+                'pegawai_id'   => (string) $peg->id_pegawai,
                 'pegawai_nama' => (string) $peg->nama_pegawai,
             )));
         } else {
+            $dbErr = $this->db->error();
             $this->output->set_content_type('application/json')->set_output(json_encode(array(
                 'success' => false,
-                'message' => 'Gagal menyimpan perubahan pemegang aset.',
+                'message' => 'Gagal menyimpan perubahan pemegang aset.' . (!empty($dbErr['message']) ? ' (' . $dbErr['message'] . ')' : ''),
             )));
         }
     }
@@ -953,6 +1049,157 @@ class Mobile extends MY_Controller
     }
 
     /**
+     * Toggle cepat status_label (0 = Belum Label, 1 = Sudah Label) pada data_alat_angkutan
+     */
+    public function toggleKendaraanLabel()
+    {
+        $id           = trim((string) $this->input->post('id'));
+        $status_label = ((int) $this->input->post('status_label') === 1) ? 1 : 0;
+        $wilayahId    = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'ID kendaraan tidak valid.',
+            )));
+            return;
+        }
+
+        $this->db->where('id_data_alat_angkutan', $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $ok = $this->db->update('data_alat_angkutan', array(
+            'status_label' => $status_label,
+            'updated_at'   => date('Y-m-d H:i:s'),
+            'updated_by'   => isset($this->jwt->user_id) ? $this->jwt->user_id : null,
+        ));
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'      => true,
+                'status_label' => $status_label,
+                'message'      => $status_label === 1 ? 'Kendaraan ditandai Sudah Label.' : 'Status diubah menjadi Belum Label.',
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal memperbarui status label.',
+            )));
+        }
+    }
+
+    /**
+     * Perbarui data kendaraan pada tabel data_alat_angkutan dari tampilan mobile
+     */
+    public function updateKendaraanData()
+    {
+        $id        = trim((string) $this->input->post('id'));
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+        $nama      = trim((string) $this->input->post('nama_alat_angkutan'));
+
+        if ($id === '' || $nama === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Nama kendaraan wajib diisi.',
+            )));
+            return;
+        }
+
+        $parse_date = function($val) {
+            $s = trim((string) $val);
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $s) ? $s : null;
+        };
+
+        $nilai_raw      = str_replace(array('.', ','), array('', '.'), trim((string) $this->input->post('nilai_perolehan')));
+        $nilai          = is_numeric($nilai_raw) ? (float) $nilai_raw : 0;
+        $nilai_baru_raw = str_replace(array('.', ','), array('', '.'), trim((string) $this->input->post('nilai_baru')));
+        $nilai_baru     = is_numeric($nilai_baru_raw) ? (float) $nilai_baru_raw : 0;
+
+        $update = array(
+            'nama_alat_angkutan'    => $nama,
+            'merk'                  => trim((string) $this->input->post('merk')),
+            'tipe'                  => trim((string) $this->input->post('tipe')),
+            'kapasitas_mesin'       => trim((string) $this->input->post('kapasitas_mesin')),
+            'warna'                 => trim((string) $this->input->post('warna')),
+            'nomor_polisi'          => trim((string) $this->input->post('nomor_polisi')),
+            'nomor_rangka'          => trim((string) $this->input->post('nomor_rangka')),
+            'nomor_mesin'           => trim((string) $this->input->post('nomor_mesin')),
+            'nomor_bpkb'            => trim((string) $this->input->post('nomor_bpkb')),
+            'tgl_bpkb'              => $parse_date($this->input->post('tgl_bpkb')),
+            'tgl_stnk_tahunan'      => $parse_date($this->input->post('tgl_stnk_tahunan')),
+            'tgl_stnk_lima_tahunan' => $parse_date($this->input->post('tgl_stnk_lima_tahunan')),
+            'tahun_pembuatan'       => trim((string) $this->input->post('tahun_pembuatan')),
+            'tahun_perolehan'       => (int) $this->input->post('tahun_perolehan'),
+            'kondisi_id'            => (int) $this->input->post('kondisi_id'),
+            'asal_usul'             => trim((string) $this->input->post('asal_usul')),
+            'nilai_baru'            => $nilai_baru,
+            'nilai_perolehan'       => $nilai,
+            'calon_penghapusan'     => (int) $this->input->post('calon_penghapusan'),
+            'status_label'          => (int) $this->input->post('status_label'),
+            'keterangan'            => trim((string) $this->input->post('keterangan')),
+            'updated_at'            => date('Y-m-d H:i:s'),
+            'updated_by'            => isset($this->jwt->user_id) ? $this->jwt->user_id : null,
+        );
+
+        $this->db->where('id_data_alat_angkutan', $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $ok = $this->db->update('data_alat_angkutan', $update);
+
+        if (!$ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal memperbarui data kendaraan.',
+            )));
+            return;
+        }
+
+        $registry = $this->_get_aset_registry();
+        $cfg      = $registry['kendaraan'];
+        $details  = array();
+        foreach ($cfg['details'] as $col => $label) {
+            $v = isset($update[$col]) && trim((string) $update[$col]) !== '' ? (string) $update[$col] : '-';
+            $details[] = array('label' => $label, 'value' => $v);
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success'   => true,
+            'message'   => 'Data kendaraan berhasil diperbarui.',
+            'name'      => $update['nama_alat_angkutan'],
+            'subtitle'  => $update['nomor_polisi'] !== '' ? $update['nomor_polisi'] : '-',
+            'tahun'     => $update['tahun_perolehan'] > 0 ? (string) $update['tahun_perolehan'] : '-',
+            'nilai'     => $nilai,
+            'nilai_fmt' => 'Rp ' . number_format($nilai, 0, ',', '.'),
+            'details'   => $details,
+            'raw'       => array(
+                'nama_alat_angkutan'    => $update['nama_alat_angkutan'],
+                'merk'                  => $update['merk'],
+                'tipe'                  => $update['tipe'],
+                'kapasitas_mesin'       => $update['kapasitas_mesin'],
+                'warna'                 => $update['warna'],
+                'nomor_polisi'          => $update['nomor_polisi'],
+                'nomor_rangka'          => $update['nomor_rangka'],
+                'nomor_mesin'           => $update['nomor_mesin'],
+                'nomor_bpkb'            => $update['nomor_bpkb'],
+                'tgl_bpkb'              => (string) ($update['tgl_bpkb'] ?? ''),
+                'tgl_stnk_tahunan'      => (string) ($update['tgl_stnk_tahunan'] ?? ''),
+                'tgl_stnk_lima_tahunan' => (string) ($update['tgl_stnk_lima_tahunan'] ?? ''),
+                'tahun_pembuatan'       => $update['tahun_pembuatan'],
+                'tahun_perolehan'       => $update['tahun_perolehan'] > 0 ? (string) $update['tahun_perolehan'] : '',
+                'kondisi_id'            => $update['kondisi_id'],
+                'asal_usul'             => $update['asal_usul'],
+                'nilai_baru'            => $nilai_baru,
+                'nilai_perolehan'       => $nilai,
+                'calon_penghapusan'     => $update['calon_penghapusan'],
+                'status_label'          => $update['status_label'],
+                'keterangan'            => $update['keterangan'],
+            ),
+        )));
+    }
+
+    /**
      * Tab 4: Monitoring STNK Kendaraan Dinas
      */
     public function stnk()
@@ -981,6 +1228,1109 @@ class Mobile extends MY_Controller
         );
 
         $this->output->set_content_type('application/json')->set_output(json_encode($res));
+    }
+
+    /**
+     * Format 1 baris BAST & Pakta Integritas menjadi JSON terstruktur
+     */
+    private function _format_bast_row($r)
+    {
+        $base = base_url('uploads/bast_aset/');
+        $f_serah = trim((string) ($r->file_bast_penyerahan ?? ''));
+        $f_pakta = trim((string) ($r->file_pakta_integritas ?? ''));
+        $f_kemb  = trim((string) ($r->file_bast_pengembalian ?? ''));
+
+        return array(
+            'id_bast'               => (int) $r->id_bast,
+            'nomor_bast'            => (string) ($r->nomor_bast ?? ''),
+            'nomor_pakta'           => (string) ($r->nomor_pakta ?? ''),
+            'jenis_aset'            => (string) ($r->jenis_aset ?? ''),
+            'aset_id'               => (string) ($r->aset_id ?? ''),
+            'kode_aset'             => (string) ($r->kode_aset ?? '-'),
+            'nama_aset'             => (string) ($r->nama_aset ?? '-'),
+            'pegawai_id'            => (int) ($r->pegawai_id ?? 0),
+            'pegawai_nama'          => (string) ($r->_pegawai_nama ?? 'Belum ditetapkan'),
+            'pengurus_barang_id'    => (int) ($r->pengurus_barang_id ?? 0),
+            'pengurus_nama'         => (string) ($r->_pengurus_nama ?? '-'),
+            'tanggal_serah'         => (string) ($r->tanggal_serah ?? ''),
+            'status'                => (string) ($r->status ?? 'draft'),
+            'nomor_bast_kembali'    => (string) ($r->nomor_bast_kembali ?? ''),
+            'tanggal_kembali'       => (string) ($r->tanggal_kembali ?? ''),
+            'kondisi_kembali'       => (string) ($r->kondisi_kembali ?? ''),
+            'keterangan'            => (string) ($r->keterangan ?? ''),
+            'url_bast_penyerahan'   => ($f_serah !== '' && is_file(FCPATH . 'uploads/bast_aset/' . $f_serah)) ? $base . $f_serah : '',
+            'url_pakta_integritas'  => ($f_pakta !== '' && is_file(FCPATH . 'uploads/bast_aset/' . $f_pakta)) ? $base . $f_pakta : '',
+            'url_bast_pengembalian' => ($f_kemb !== '' && is_file(FCPATH . 'uploads/bast_aset/' . $f_kemb)) ? $base . $f_kemb : '',
+        );
+    }
+
+    /**
+     * Ambil BAST aktif & riwayat BAST selesai untuk 1 aset
+     */
+    public function getAsetBast($jenis = '')
+    {
+        $registry = $this->_get_aset_registry();
+        $aset_id  = trim((string) $this->input->post('aset_id'));
+        if (!isset($registry[$jenis]) || $aset_id === '' || !$this->db->table_exists('bast_aset')) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => true,
+                'active'  => null,
+                'history' => array(),
+            )));
+            return;
+        }
+
+        $rows = $this->db->query(
+            "SELECT b.*, p1.nama_pegawai AS _pegawai_nama, p2.nama_pegawai AS _pengurus_nama "
+            . "FROM bast_aset b "
+            . "LEFT JOIN pegawai p1 ON p1.id_pegawai = b.pegawai_id "
+            . "LEFT JOIN pegawai p2 ON p2.id_pegawai = b.pengurus_barang_id "
+            . "WHERE b.jenis_aset = " . $this->db->escape($jenis)
+            . " AND b.aset_id = " . $this->db->escape($aset_id)
+            . " ORDER BY b.id_bast DESC"
+        )->result();
+
+        $active  = null;
+        $history = array();
+        foreach ($rows as $r) {
+            $fmt = $this->_format_bast_row($r);
+            if ($r->status !== 'selesai' && $active === null) {
+                $active = $fmt;
+            } else {
+                $history[] = $fmt;
+            }
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'active'  => $active,
+            'history' => $history,
+        )));
+    }
+
+    /**
+     * Buat BAST Penyerahan & Pakta Integritas baru saat pemegang aset sudah terisi
+     */
+    public function createBast($jenis = '')
+    {
+        $registry = $this->_get_aset_registry();
+        if (!isset($registry[$jenis])) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Jenis aset tidak valid.',
+            )));
+            return;
+        }
+
+        $cfg         = $registry[$jenis];
+        $aset_id     = trim((string) $this->input->post('aset_id'));
+        $nomor_bast  = trim((string) $this->input->post('nomor_bast'));
+        $nomor_pakta = trim((string) $this->input->post('nomor_pakta'));
+        $tgl_serah   = trim((string) $this->input->post('tanggal_serah'));
+        $pengurus    = trim((string) $this->input->post('pengurus_barang_id'));
+        $keterangan  = trim((string) $this->input->post('keterangan'));
+        $wilayahId   = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($aset_id === '' || $nomor_bast === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl_serah)) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Nomor BAST dan Tanggal Serah wajib diisi.',
+            )));
+            return;
+        }
+
+        $this->db->where($cfg['pk'], $aset_id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $aset = $this->db->get($cfg['table'])->row();
+        if (!$aset) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Data aset tidak ditemukan.',
+            )));
+            return;
+        }
+
+        $pegawai_id = isset($aset->pegawai_id) ? trim((string) $aset->pegawai_id) : '';
+        if ($pegawai_id === '' || $pegawai_id === '0') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Pemegang aset (pegawai) harus diisi terlebih dahulu sebelum membuat BAST.',
+            )));
+            return;
+        }
+
+        $exists = $this->db->query(
+            "SELECT id_bast FROM bast_aset WHERE jenis_aset = " . $this->db->escape($jenis)
+            . " AND aset_id = " . $this->db->escape($aset_id)
+            . " AND status IN ('draft', 'aktif') LIMIT 1"
+        )->row();
+        if ($exists) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Aset ini sudah memiliki BAST aktif/draft.',
+            )));
+            return;
+        }
+
+        $code_col    = $cfg['code_col'];
+        $name_col    = $cfg['name_col'];
+        $kode_lokasi = (isset($aset->kode_lokasi) && trim((string) $aset->kode_lokasi) !== '') ? trim((string) $aset->kode_lokasi) : (string) $wilayahId;
+
+        // Ambil kepala_id & pengurus_barang_id otomatis dari master_lokasi
+        $lokRow = $this->db->query(
+            "SELECT kepala_id, pengurus_barang_id FROM master_lokasi WHERE id_master_lokasi = " . $this->db->escape($kode_lokasi) . " LIMIT 1"
+        )->row();
+
+        $lok_pengurus = ($lokRow && !empty($lokRow->pengurus_barang_id)) ? trim((string) $lokRow->pengurus_barang_id) : '';
+        $lok_kepala   = ($lokRow && !empty($lokRow->kepala_id)) ? trim((string) $lokRow->kepala_id) : '';
+
+        $final_pengurus = ($pengurus !== '' && $pengurus !== '0') ? $pengurus : ($lok_pengurus !== '' ? $lok_pengurus : null);
+        $final_kepala   = ($lok_kepala !== '' && $lok_kepala !== '0') ? $lok_kepala : null;
+
+        $insert = array(
+            'nomor_bast'         => $nomor_bast,
+            'nomor_pakta'        => $nomor_pakta !== '' ? $nomor_pakta : null,
+            'kode_lokasi'        => $kode_lokasi,
+            'jenis_aset'         => $jenis,
+            'aset_id'            => $aset_id,
+            'kode_aset'          => isset($aset->$code_col) ? (string) $aset->$code_col : '',
+            'nama_aset'          => isset($aset->$name_col) ? (string) $aset->$name_col : '',
+            'pegawai_id'         => $pegawai_id,
+            'pengurus_barang_id' => $final_pengurus,
+            'kepala_id'          => $final_kepala,
+            'tanggal_serah'      => $tgl_serah,
+            'status'             => 'draft',
+            'keterangan'         => $keterangan !== '' ? $keterangan : null,
+            'created_by'         => isset($this->jwt->user_id) ? $this->jwt->user_id : null,
+        );
+
+        $ok = $this->db->insert('bast_aset', $insert);
+        if (!$ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan data BAST.',
+            )));
+            return;
+        }
+
+        $newId = (int) $this->db->insert_id();
+        $row = $this->db->query(
+            "SELECT b.*, p1.nama_pegawai AS _pegawai_nama, p2.nama_pegawai AS _pengurus_nama "
+            . "FROM bast_aset b "
+            . "LEFT JOIN pegawai p1 ON p1.id_pegawai = b.pegawai_id "
+            . "LEFT JOIN pegawai p2 ON p2.id_pegawai = b.pengurus_barang_id "
+            . "WHERE b.id_bast = {$newId}"
+        )->row();
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'message' => 'BAST & Pakta Integritas berhasil dibuat. Silakan unggah dokumen bertanda tangan.',
+            'bast'    => $row ? $this->_format_bast_row($row) : null,
+        )));
+    }
+
+    /**
+     * Upload dokumen scan/foto BAST Penyerahan atau Pakta Integritas
+     */
+    public function uploadBastDoc()
+    {
+        $id_bast  = (int) $this->input->post('id_bast');
+        $doc_type = trim((string) $this->input->post('doc_type'));
+
+        $allowed_map = array(
+            'bast_penyerahan'  => 'file_bast_penyerahan',
+            'pakta_integritas' => 'file_pakta_integritas',
+        );
+
+        if ($id_bast <= 0 || !isset($allowed_map[$doc_type]) || empty($_FILES['doc_file']['name'])) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Parameter atau file dokumen tidak valid.',
+            )));
+            return;
+        }
+
+        $bast = $this->db->get_where('bast_aset', array('id_bast' => $id_bast))->row();
+        if (!$bast || $bast->status === 'selesai') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'BAST tidak ditemukan atau sudah berstatus selesai.',
+            )));
+            return;
+        }
+
+        $upload_dir = FCPATH . 'uploads/bast_aset/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0755, true);
+        }
+
+        $ext = strtolower(pathinfo($_FILES['doc_file']['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, array('jpg', 'jpeg', 'png', 'webp', 'pdf'), true)) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Format dokumen harus JPG, PNG, WEBP, atau PDF.',
+            )));
+            return;
+        }
+
+        $filename = $doc_type . '_' . $id_bast . '_' . time() . '.' . $ext;
+        $this->load->library('upload');
+        $this->upload->initialize(array(
+            'upload_path'   => $upload_dir,
+            'allowed_types' => 'jpg|jpeg|png|webp|pdf',
+            'max_size'      => 10240,
+            'file_name'     => $filename,
+            'overwrite'     => true,
+        ));
+
+        if (!$this->upload->do_upload('doc_file')) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => strip_tags($this->upload->display_errors('', '')),
+            )));
+            return;
+        }
+
+        $up   = $this->upload->data();
+        $col  = $allowed_map[$doc_type];
+        $upd  = array(
+            $col         => $up['file_name'],
+            'updated_at' => date('Y-m-d H:i:s'),
+            'updated_by' => isset($this->jwt->user_id) ? $this->jwt->user_id : null,
+        );
+
+        // Otomatis aktifkan BAST begitu file BAST Penyerahan diunggah
+        if ($doc_type === 'bast_penyerahan' || !empty($bast->file_bast_penyerahan)) {
+            $upd['status'] = 'aktif';
+        }
+
+        $this->db->where('id_bast', $id_bast)->update('bast_aset', $upd);
+
+        $row = $this->db->query(
+            "SELECT b.*, p1.nama_pegawai AS _pegawai_nama, p2.nama_pegawai AS _pengurus_nama "
+            . "FROM bast_aset b "
+            . "LEFT JOIN pegawai p1 ON p1.id_pegawai = b.pegawai_id "
+            . "LEFT JOIN pegawai p2 ON p2.id_pegawai = b.pengurus_barang_id "
+            . "WHERE b.id_bast = {$id_bast}"
+        )->row();
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'message' => 'Dokumen berhasil diunggah.',
+            'bast'    => $row ? $this->_format_bast_row($row) : null,
+        )));
+    }
+
+    /**
+     * Selesaikan BAST lama saat barang dikembalikan (WAJIB upload BAST Pengembalian dari pemegang ke pengurus barang)
+     */
+    public function completeBastReturn()
+    {
+        $id_bast      = (int) $this->input->post('id_bast');
+        $nomor_kemb   = trim((string) $this->input->post('nomor_bast_kembali'));
+        $tgl_kembali  = trim((string) $this->input->post('tanggal_kembali'));
+        $kondisi_kemb = trim((string) $this->input->post('kondisi_kembali'));
+        $keterangan   = trim((string) $this->input->post('keterangan'));
+
+        if ($id_bast <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl_kembali)) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Tanggal pengembalian wajib diisi.',
+            )));
+            return;
+        }
+
+        if (empty($_FILES['file_bast_pengembalian']['name'])) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Wajib mengunggah dokumen BAST Pengembalian (dari pemegang barang ke pengurus barang) agar BAST lama dianggap selesai.',
+            )));
+            return;
+        }
+
+        $bast = $this->db->get_where('bast_aset', array('id_bast' => $id_bast))->row();
+        if (!$bast || $bast->status === 'selesai') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'BAST tidak ditemukan atau sudah selesai.',
+            )));
+            return;
+        }
+
+        $upload_dir = FCPATH . 'uploads/bast_aset/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0755, true);
+        }
+
+        $ext = strtolower(pathinfo($_FILES['file_bast_pengembalian']['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, array('jpg', 'jpeg', 'png', 'webp', 'pdf'), true)) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Format BAST Pengembalian harus JPG, PNG, WEBP, atau PDF.',
+            )));
+            return;
+        }
+
+        $filename = 'bast_pengembalian_' . $id_bast . '_' . time() . '.' . $ext;
+        $this->load->library('upload');
+        $this->upload->initialize(array(
+            'upload_path'   => $upload_dir,
+            'allowed_types' => 'jpg|jpeg|png|webp|pdf',
+            'max_size'      => 10240,
+            'file_name'     => $filename,
+            'overwrite'     => true,
+        ));
+
+        if (!$this->upload->do_upload('file_bast_pengembalian')) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => strip_tags($this->upload->display_errors('', '')),
+            )));
+            return;
+        }
+
+        $up = $this->upload->data();
+
+        // 1. Tandai BAST lama menjadi SELESAI (tersimpan sebagai arsip permanen)
+        $this->db->where('id_bast', $id_bast)->update('bast_aset', array(
+            'status'                 => 'selesai',
+            'nomor_bast_kembali'     => $nomor_kemb !== '' ? $nomor_kemb : null,
+            'tanggal_kembali'        => $tgl_kembali,
+            'kondisi_kembali'        => $kondisi_kemb !== '' ? $kondisi_kemb : null,
+            'file_bast_pengembalian' => $up['file_name'],
+            'keterangan'             => $keterangan !== '' ? $keterangan : $bast->keterangan,
+            'updated_at'             => date('Y-m-d H:i:s'),
+            'updated_by'             => isset($this->jwt->user_id) ? $this->jwt->user_id : null,
+        ));
+
+        // 2. Kosongkan pemegang aset (pegawai_id) pada tabel aset terkait agar siap untuk pemegang baru
+        $registry = $this->_get_aset_registry();
+        if (isset($registry[$bast->jenis_aset])) {
+            $cfg = $registry[$bast->jenis_aset];
+            $this->db->where($cfg['pk'], $bast->aset_id)
+                     ->update($cfg['table'], array('pegawai_id' => 0));
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'message' => 'Pengembalian barang tercatat. BAST lama berstatus SELESAI dan tersimpan sebagai arsip dokumen.',
+        )));
+    }
+
+    /**
+     * Halaman Rekap Data BAST & Pakta Integritas Mobile
+     */
+    public function bast()
+    {
+        $this->_render_mobile('mobile/v_bast', array(), 'menu', 'BAST & Pakta Integritas · E-BMD Mobile');
+    }
+
+    /**
+     * Endpoint JSON daftar BAST & Pakta Integritas (filter status & pencarian)
+     */
+    public function getBastFeed()
+    {
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+        $status    = trim((string) $this->input->post('status'));
+        $fsearch   = trim((string) $this->input->post('fsearch'));
+        $start     = max(0, (int) $this->input->post('start'));
+        $length    = (int) $this->input->post('length');
+        if ($length <= 0) $length = 20;
+
+        $where = array();
+        if ($wilayahId != '1') {
+            $where[] = 'b.kode_lokasi = ' . $this->db->escape($wilayahId);
+        }
+        if (in_array($status, array('draft', 'aktif', 'selesai'), true)) {
+            $where[] = 'b.status = ' . $this->db->escape($status);
+        }
+        if ($fsearch !== '') {
+            $kw = $this->db->escape_like_str(strtolower($fsearch));
+            $where[] = "(LOWER(COALESCE(b.nomor_bast, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(b.nomor_pakta, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(b.kode_aset, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(b.nama_aset, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(p1.nama_pegawai, '')) LIKE '%{$kw}%')";
+        }
+
+        $where_sql = count($where) > 0 ? (' WHERE ' . implode(' AND ', $where)) : '';
+
+        $cnt = $this->db->query(
+            "SELECT COUNT(*) AS cnt FROM bast_aset b LEFT JOIN pegawai p1 ON p1.id_pegawai = b.pegawai_id{$where_sql}"
+        )->row();
+        $total = $cnt ? (int) $cnt->cnt : 0;
+
+        $rows = $this->db->query(
+            "SELECT b.*, p1.nama_pegawai AS _pegawai_nama, p2.nama_pegawai AS _pengurus_nama "
+            . "FROM bast_aset b "
+            . "LEFT JOIN pegawai p1 ON p1.id_pegawai = b.pegawai_id "
+            . "LEFT JOIN pegawai p2 ON p2.id_pegawai = b.pengurus_barang_id"
+            . "{$where_sql} ORDER BY b.id_bast DESC LIMIT {$start}, {$length}"
+        )->result();
+
+        $items = array();
+        foreach ($rows as $r) {
+            $items[] = $this->_format_bast_row($r);
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'total'   => $total,
+            'items'   => $items,
+        )));
+    }
+
+    /**
+     * Helper internal untuk memuat data lengkap BAST + Aset + Lokasi + Pegawai untuk cetak PDF
+     */
+    private function _load_bast_pdf_context($id_bast)
+    {
+        $id_bast = (int) $id_bast;
+        if ($id_bast <= 0 || !$this->db->table_exists('bast_aset')) {
+            show_404();
+            return null;
+        }
+
+        $bast = $this->db->query(
+            "SELECT b.*, "
+            . "p1.nama_pegawai AS pemegang_nama, p1.nip AS pemegang_nip, p1.pangkat AS pemegang_pangkat, p1.gol_ruang AS pemegang_gol, p1.jabatan AS pemegang_jabatan, "
+            . "p2.nama_pegawai AS pengurus_nama, p2.nip AS pengurus_nip, p2.pangkat AS pengurus_pangkat, p2.gol_ruang AS pengurus_gol, p2.jabatan AS pengurus_jabatan, "
+            . "p3.nama_pegawai AS kepala_nama, p3.nip AS kepala_nip, p3.pangkat AS kepala_pangkat, p3.gol_ruang AS kepala_gol, p3.jabatan AS kepala_jabatan, "
+            . "l.nama_lokasi, l.kepala_id AS lokasi_kepala_id, l.pengurus_barang_id AS lokasi_pengurus_id "
+            . "FROM bast_aset b "
+            . "LEFT JOIN pegawai p1 ON p1.id_pegawai = b.pegawai_id "
+            . "LEFT JOIN pegawai p2 ON p2.id_pegawai = b.pengurus_barang_id "
+            . "LEFT JOIN pegawai p3 ON p3.id_pegawai = b.kepala_id "
+            . "LEFT JOIN master_lokasi l ON l.id_master_lokasi = b.kode_lokasi "
+            . "WHERE b.id_bast = {$id_bast} LIMIT 1"
+        )->row();
+
+        if (!$bast) {
+            show_404();
+            return null;
+        }
+
+        // Ambil Kepala OPD langsung dari bast_aset.kepala_id (p3)
+        $kepala = null;
+        if (!empty($bast->kepala_nama)) {
+            $kepala = (object) array(
+                'nama_pegawai' => $bast->kepala_nama,
+                'nip'          => $bast->kepala_nip ?? '',
+                'pangkat'      => $bast->kepala_pangkat ?? '',
+                'gol_ruang'    => $bast->kepala_gol ?? '',
+                'jabatan'      => $bast->kepala_jabatan ?? '',
+            );
+        } elseif (!empty($bast->lokasi_kepala_id)) {
+            // Fallback untuk data BAST lama yang dibuat sebelum kolom kepala_id ada
+            $kepala = $this->db->get_where('pegawai', array('id_pegawai' => $bast->lokasi_kepala_id))->row();
+        }
+
+        // Fallback pengurus barang hanya untuk data BAST lama yang pengurus_barang_id-nya masih kosong
+        if (empty($bast->pengurus_nama) && !empty($bast->lokasi_pengurus_id)) {
+            $pb = $this->db->get_where('pegawai', array('id_pegawai' => $bast->lokasi_pengurus_id))->row();
+            if ($pb) {
+                $bast->pengurus_nama    = $pb->nama_pegawai ?? '';
+                $bast->pengurus_nip     = $pb->nip ?? '';
+                $bast->pengurus_pangkat = $pb->pangkat ?? '';
+                $bast->pengurus_gol     = $pb->gol_ruang ?? '';
+                $bast->pengurus_jabatan = $pb->jabatan ?? 'Pengurus Barang';
+            }
+        }
+
+        // Ambil detail aset asli dari tabel KIB
+        $registry = $this->_get_aset_registry();
+        $aset_row = null;
+        $aset_cfg = null;
+        if (isset($registry[$bast->jenis_aset])) {
+            $aset_cfg = $registry[$bast->jenis_aset];
+            $aset_row = $this->db->where($aset_cfg['pk'], $bast->aset_id)->get($aset_cfg['table'])->row();
+        }
+
+        return array(
+            'bast'     => $bast,
+            'kepala'   => $kepala,
+            'aset_row' => $aset_row,
+            'aset_cfg' => $aset_cfg,
+        );
+    }
+
+    /**
+     * Format tanggal Indonesia untuk dokumen resmi (mis. 30 November 2026)
+     */
+    private function _tgl_indo_resmi($dateStr)
+    {
+        $ts = strtotime((string) $dateStr);
+        if (!$ts) $ts = time();
+        $hari  = array('Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu');
+        $bulan = array(1=>'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
+        return array(
+            'hari'    => $hari[(int) date('w', $ts)],
+            'tanggal' => date('d', $ts),
+            'bulan'   => $bulan[(int) date('n', $ts)],
+            'tahun'   => date('Y', $ts),
+            'lengkap' => date('d', $ts) . ' ' . $bulan[(int) date('n', $ts)] . ' ' . date('Y', $ts),
+        );
+    }
+
+    /**
+     * Bangun blok spesifikasi aset HTML untuk tabel dokumen PDF
+     */
+    private function _build_aset_spec_html($bast, $aset_row, $aset_cfg)
+    {
+        $kib   = $aset_cfg ? $aset_cfg['kib'] : 'BMD';
+        $kode  = htmlspecialchars((string) ($bast->kode_aset ?: '-'), ENT_QUOTES, 'UTF-8');
+        $nama  = htmlspecialchars((string) ($bast->nama_aset ?: '-'), ENT_QUOTES, 'UTF-8');
+        $reg   = ($aset_row && !empty($aset_row->no_register)) ? htmlspecialchars((string) $aset_row->no_register, ENT_QUOTES, 'UTF-8') : '-';
+        $tahun = ($aset_row && !empty($aset_row->tahun_perolehan)) ? htmlspecialchars((string) $aset_row->tahun_perolehan, ENT_QUOTES, 'UTF-8') : '-';
+        $nilai = ($aset_row && isset($aset_row->nilai_perolehan)) ? 'Rp ' . number_format((float) $aset_row->nilai_perolehan, 0, ',', '.') : '-';
+
+        $spek_parts = array();
+        if ($aset_row) {
+            if (!empty($aset_row->merk))         $spek_parts[] = 'Merk: ' . $aset_row->merk;
+            if (!empty($aset_row->tipe))         $spek_parts[] = 'Tipe: ' . $aset_row->tipe;
+            if (!empty($aset_row->nomor_polisi)) $spek_parts[] = 'Nopol: ' . $aset_row->nomor_polisi;
+            if (!empty($aset_row->nomor_rangka)) $spek_parts[] = 'No. Rangka: ' . $aset_row->nomor_rangka;
+            if (!empty($aset_row->nomor_mesin))  $spek_parts[] = 'No. Mesin: ' . $aset_row->nomor_mesin;
+            if (!empty($aset_row->letak))        $spek_parts[] = 'Letak: ' . $aset_row->letak;
+            if (!empty($aset_row->luas_tanah))   $spek_parts[] = 'Luas: ' . $aset_row->luas_tanah . ' m2';
+            if (!empty($aset_row->bahan))        $spek_parts[] = 'Bahan: ' . $aset_row->bahan;
+        }
+        $spek = !empty($spek_parts) ? htmlspecialchars(implode(', ', $spek_parts), ENT_QUOTES, 'UTF-8') : '-';
+
+        return '<table border="1" cellpadding="5" cellspacing="0" width="100%" style="font-size:9.5pt; border-collapse:collapse;">'
+            . '<tr style="background-color:#eef2f7; font-weight:bold; text-align:center;">'
+                . '<th width="7%">No</th>'
+                . '<th width="20%">Kode / Register</th>'
+                . '<th width="24%">Nama Barang (' . $kib . ')</th>'
+                . '<th width="27%">Spesifikasi</th>'
+                . '<th width="8%">Tahun</th>'
+                . '<th width="14%">Nilai Perolehan</th>'
+            . '</tr>'
+            . '<tr>'
+                . '<td align="center">1</td>'
+                . '<td>' . $kode . '<br/><span style="font-size:8.5pt; color:#555;">Reg: ' . $reg . '</span></td>'
+                . '<td><strong>' . $nama . '</strong></td>'
+                . '<td>' . $spek . '</td>'
+                . '<td align="center">' . $tahun . '</td>'
+                . '<td align="right">' . $nilai . '</td>'
+            . '</tr>'
+            . '</table>';
+    }
+
+    /**
+     * Inisialisasi TCPDF standar A4 resmi
+     */
+    private function _init_pdf($docTitle)
+    {
+        $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
+        $pdf->SetCreator('E-BMD Setda Inventori');
+        $pdf->SetAuthor('Pengurus Barang');
+        $pdf->SetTitle($docTitle);
+        $pdf->setPrintHeader(false);
+        $pdf->setPrintFooter(false);
+        $pdf->SetMargins(16, 12, 16);
+        $pdf->SetAutoPageBreak(true, 12);
+        $pdf->AddPage();
+        $pdf->SetFont('helvetica', '', 9.5);
+        return $pdf;
+    }
+
+    /**
+     * Cetak PDF Berita Acara Serah Terima (BAST Penyerahan)
+     */
+    public function cetakBast($id_bast = 0)
+    {
+        $ctx = $this->_load_bast_pdf_context($id_bast);
+        if (!$ctx) return;
+
+        $b       = $ctx['bast'];
+        $kepala  = $ctx['kepala'];
+        $opd     = !empty($b->nama_lokasi) && strtolower($b->nama_lokasi) !== 'tidak diketahui'
+            ? strtoupper($b->nama_lokasi) : 'SEKRETARIAT DAERAH';
+        $tgl     = $this->_tgl_indo_resmi($b->tanggal_serah);
+        $tblAset = $this->_build_aset_spec_html($b, $ctx['aset_row'], $ctx['aset_cfg']);
+
+        $p1Nama = htmlspecialchars((string) ($b->pengurus_nama ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p1Nip  = htmlspecialchars((string) ($b->pengurus_nip ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p1Jab  = htmlspecialchars((string) ($b->pengurus_jabatan ?: 'Pengurus Barang'), ENT_QUOTES, 'UTF-8');
+
+        $p2Nama = htmlspecialchars((string) ($b->pemegang_nama ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p2Nip  = htmlspecialchars((string) ($b->pemegang_nip ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p2Pang = htmlspecialchars(trim((string) ($b->pemegang_pangkat ?? '') . ' ' . (string) ($b->pemegang_gol ?? '')) ?: '-', ENT_QUOTES, 'UTF-8');
+        $p2Jab  = htmlspecialchars((string) ($b->pemegang_jabatan ?: '-'), ENT_QUOTES, 'UTF-8');
+
+        $kepNama = ($kepala && !empty($kepala->nama_pegawai)) ? htmlspecialchars((string) $kepala->nama_pegawai, ENT_QUOTES, 'UTF-8') : '........................................';
+        $kepNip  = ($kepala && !empty($kepala->nip)) ? 'NIP. ' . htmlspecialchars((string) $kepala->nip, ENT_QUOTES, 'UTF-8') : 'NIP. ...................................';
+
+        $html = '<div style="text-align:center; border-bottom:2.5px solid #000; padding-bottom:6px;">'
+            . '<div style="font-size:12pt; font-weight:bold;">PEMERINTAH KABUPATEN SUMENEP</div>'
+            . '<div style="font-size:13pt; font-weight:bold;">' . htmlspecialchars($opd, ENT_QUOTES, 'UTF-8') . '</div>'
+            . '<div style="font-size:8.5pt; color:#333;">Sistem Informasi Manajemen Barang Milik Daerah (E-BMD)</div>'
+            . '</div>'
+            . '<br/>'
+            . '<div style="text-align:center;">'
+            . '<div style="font-size:12pt; font-weight:bold; text-decoration:underline;">BERITA ACARA SERAH TERIMA BARANG MILIK DAERAH</div>'
+            . '<div style="font-size:10pt;">Nomor: ' . htmlspecialchars((string) $b->nomor_bast, ENT_QUOTES, 'UTF-8') . '</div>'
+            . '</div>'
+            . '<br/>'
+            . '<p style="text-align:justify; line-height:1.5;">Pada hari ini <strong>' . $tgl['hari'] . '</strong> tanggal <strong>' . $tgl['tanggal'] . '</strong> bulan <strong>' . $tgl['bulan'] . '</strong> tahun <strong>' . $tgl['tahun'] . '</strong>, kami yang bertanda tangan di bawah ini:</p>'
+            . '<table cellpadding="2" cellspacing="0" width="100%" style="font-size:9.5pt;">'
+            . '<tr><td width="5%"><strong>1.</strong></td><td width="22%">Nama</td><td width="3%">:</td><td width="70%"><strong>' . $p1Nama . '</strong></td></tr>'
+            . '<tr><td></td><td>NIP</td><td>:</td><td>' . $p1Nip . '</td></tr>'
+            . '<tr><td></td><td>Jabatan</td><td>:</td><td>' . $p1Jab . '</td></tr>'
+            . '<tr><td></td><td colspan="3">Selanjutnya disebut sebagai <strong>PIHAK PERTAMA</strong> (Yang Menyerahkan).</td></tr>'
+            . '<tr><td colspan="4" height="6"></td></tr>'
+            . '<tr><td><strong>2.</strong></td><td>Nama</td><td>:</td><td><strong>' . $p2Nama . '</strong></td></tr>'
+            . '<tr><td></td><td>NIP</td><td>:</td><td>' . $p2Nip . '</td></tr>'
+            . '<tr><td></td><td>Pangkat / Gol.</td><td>:</td><td>' . $p2Pang . '</td></tr>'
+            . '<tr><td></td><td>Jabatan</td><td>:</td><td>' . $p2Jab . '</td></tr>'
+            . '<tr><td></td><td colspan="3">Selanjutnya disebut sebagai <strong>PIHAK KEDUA</strong> (Yang Menerima / Pemegang Barang).</td></tr>'
+            . '</table>'
+            . '<p style="text-align:justify; line-height:1.5;"><strong>PIHAK PERTAMA</strong> menyerahkan kepada <strong>PIHAK KEDUA</strong>, dan <strong>PIHAK KEDUA</strong> menyatakan menerima Barang Milik Daerah (BMD) untuk keperluan pelaksanaan tugas kedinasan dengan rincian sebagai berikut:</p>'
+            . $tblAset
+            . '<p style="text-align:justify; line-height:1.5;">Sejak ditandatanganinya Berita Acara Serah Terima ini, segala tanggung jawab penggunaan, pengamanan, dan pemeliharaan atas Barang Milik Daerah tersebut beralih kepada <strong>PIHAK KEDUA</strong>. Apabila barang tersebut tidak lagi digunakan atau <strong>PIHAK KEDUA</strong> mengalami mutasi/pensiun, maka wajib mengembalikan barang tersebut kepada <strong>PIHAK PERTAMA</strong> disertai Berita Acara Pengembalian.</p>'
+            . '<p style="text-align:justify; line-height:1.5;">Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>'
+            . '<br/>'
+            . '<table nobr="true" cellpadding="2" cellspacing="0" width="100%" style="font-size:9.5pt; text-align:center;">'
+            . '<tr>'
+                . '<td width="50%"><strong>PIHAK KEDUA</strong><br/>Yang Menerima / Pemegang Barang</td>'
+                . '<td width="50%">Sumenep, ' . $tgl['lengkap'] . '<br/><strong>PIHAK PERTAMA</strong><br/>Yang Menyerahkan</td>'
+            . '</tr>'
+            . '<tr><td height="44"></td><td></td></tr>'
+            . '<tr>'
+                . '<td><strong><u>' . $p2Nama . '</u></strong><br/>NIP. ' . $p2Nip . '</td>'
+                . '<td><strong><u>' . $p1Nama . '</u></strong><br/>NIP. ' . $p1Nip . '</td>'
+            . '</tr>'
+            . '<tr><td colspan="2" height="10"></td></tr>'
+            . '<tr><td colspan="2">Mengetahui,<br/><strong>Kepala ' . htmlspecialchars($opd, ENT_QUOTES, 'UTF-8') . '</strong></td></tr>'
+            . '<tr><td colspan="2" height="42"></td></tr>'
+            . '<tr><td colspan="2"><strong><u>' . $kepNama . '</u></strong><br/>' . $kepNip . '</td></tr>'
+            . '</table>';
+
+        $pdf = $this->_init_pdf('BAST_' . $b->nomor_bast);
+        $pdf->writeHTML($html, true, false, true, false, '');
+        $pdf->Output('BAST_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $b->nomor_bast) . '.pdf', 'I');
+    }
+
+    /**
+     * Cetak PDF Pakta Integritas Pemegang Barang Milik Daerah
+     */
+    public function cetakPakta($id_bast = 0)
+    {
+        $ctx = $this->_load_bast_pdf_context($id_bast);
+        if (!$ctx) return;
+
+        $b       = $ctx['bast'];
+        $opd     = !empty($b->nama_lokasi) && strtolower($b->nama_lokasi) !== 'tidak diketahui'
+            ? strtoupper($b->nama_lokasi) : 'SEKRETARIAT DAERAH';
+        $tgl     = $this->_tgl_indo_resmi($b->tanggal_serah);
+        $tblAset = $this->_build_aset_spec_html($b, $ctx['aset_row'], $ctx['aset_cfg']);
+
+        $p2Nama = htmlspecialchars((string) ($b->pemegang_nama ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p2Nip  = htmlspecialchars((string) ($b->pemegang_nip ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p2Pang = htmlspecialchars(trim((string) ($b->pemegang_pangkat ?? '') . ' ' . (string) ($b->pemegang_gol ?? '')) ?: '-', ENT_QUOTES, 'UTF-8');
+        $p2Jab  = htmlspecialchars((string) ($b->pemegang_jabatan ?: '-'), ENT_QUOTES, 'UTF-8');
+        $noPakta = !empty($b->nomor_pakta) ? htmlspecialchars((string) $b->nomor_pakta, ENT_QUOTES, 'UTF-8') : htmlspecialchars((string) $b->nomor_bast, ENT_QUOTES, 'UTF-8');
+
+        $html = '<div style="text-align:center; border-bottom:2.5px solid #000; padding-bottom:6px;">'
+            . '<div style="font-size:12pt; font-weight:bold;">PEMERINTAH KABUPATEN SUMENEP</div>'
+            . '<div style="font-size:13pt; font-weight:bold;">' . htmlspecialchars($opd, ENT_QUOTES, 'UTF-8') . '</div>'
+            . '<div style="font-size:8.5pt; color:#333;">Sistem Informasi Manajemen Barang Milik Daerah (E-BMD)</div>'
+            . '</div>'
+            . '<br/>'
+            . '<div style="text-align:center;">'
+            . '<div style="font-size:12pt; font-weight:bold; text-decoration:underline;">PAKTA INTEGRITAS PEMEGANG BARANG MILIK DAERAH</div>'
+            . '<div style="font-size:10pt;">Nomor: ' . $noPakta . '</div>'
+            . '</div>'
+            . '<br/>'
+            . '<p style="text-align:justify; line-height:1.45;">Saya yang bertanda tangan di bawah ini:</p>'
+            . '<table cellpadding="2" cellspacing="0" width="100%" style="font-size:9.5pt;">'
+            . '<tr><td width="24%">Nama</td><td width="3%">:</td><td width="73%"><strong>' . $p2Nama . '</strong></td></tr>'
+            . '<tr><td>NIP</td><td>:</td><td>' . $p2Nip . '</td></tr>'
+            . '<tr><td>Pangkat / Gol.</td><td>:</td><td>' . $p2Pang . '</td></tr>'
+            . '<tr><td>Jabatan</td><td>:</td><td>' . $p2Jab . '</td></tr>'
+            . '<tr><td>Unit Kerja / OPD</td><td>:</td><td>' . htmlspecialchars($opd, ENT_QUOTES, 'UTF-8') . '</td></tr>'
+            . '</table>'
+            . '<p style="text-align:justify; line-height:1.45;">Sehubungan dengan penunjukan saya sebagai pemegang/pengguna Barang Milik Daerah (BMD) sebagaimana tercantum dalam BAST Nomor <strong>' . htmlspecialchars((string) $b->nomor_bast, ENT_QUOTES, 'UTF-8') . '</strong>:</p>'
+            . $tblAset
+            . '<p style="text-align:justify; line-height:1.45;">Dengan ini menyatakan dengan penuh kesadaran dan tanggung jawab bahwa saya:</p>'
+            . '<ol style="font-size:9.5pt; line-height:1.5; text-align:justify;">'
+            . '<li>Akan menggunakan Barang Milik Daerah tersebut semata-mata untuk menunjang pelaksanaan tugas dan fungsi kedinasan.</li>'
+            . '<li>Akan memelihara, merawat, dan menjaga keamanan fisik serta kelengkapan dokumen barang (termasuk STNK/BPKB bila kendaraan) dengan sebaik-baiknya.</li>'
+            . '<li>Tidak akan memindahtangankan, meminjamkan kepada pihak yang tidak berhak, menggadaikan, menyewakan, atau mengubah bentuk/spesifikasi barang tanpa izin tertulis dari pejabat yang berwenang.</li>'
+            . '<li>Bersedia melakukan pelaporan kondisi barang dan mengikuti inventarisasi/pengecekan fisik sewaktu-waktu diperlukan oleh Pengurus Barang atau tim pemeriksa.</li>'
+            . '<li>Bersedia menyerahkan kembali Barang Milik Daerah beserta seluruh kelengkapannya kepada Pengurus Barang disertai <strong>Berita Acara Pengembalian</strong> apabila saya pindah tugas (mutasi), purna tugas (pensiun), atau sewaktu-waktu ditarik oleh pimpinan.</li>'
+            . '<li>Bersedia menerima sanksi sesuai ketentuan peraturan perundang-undangan yang berlaku, termasuk Tuntutan Ganti Rugi (TGR), apabila terjadi kehilangan atau kerusakan berat akibat kelalaian saya.</li>'
+            . '</ol>'
+            . '<p style="text-align:justify; line-height:1.45;">Demikian Pakta Integritas ini saya buat dan tandatangani dengan sebenarnya tanpa paksaan dari pihak mana pun.</p>'
+            . '<br/>'
+            . '<table nobr="true" cellpadding="2" cellspacing="0" width="100%" style="font-size:9.5pt; text-align:center;">'
+            . '<tr>'
+                . '<td width="50%"></td>'
+                . '<td width="50%">Sumenep, ' . $tgl['lengkap'] . '<br/><strong>Yang Membuat Pernyataan,</strong></td>'
+            . '</tr>'
+            . '<tr><td></td><td height="46" style="vertical-align:middle; font-size:8pt; color:#777;">(Meterai Rp 10.000 &amp; Tanda Tangan)</td></tr>'
+            . '<tr>'
+                . '<td></td>'
+                . '<td><strong><u>' . $p2Nama . '</u></strong><br/>NIP. ' . $p2Nip . '</td>'
+            . '</tr>'
+            . '</table>';
+
+        $pdf = $this->_init_pdf('Pakta_Integritas_' . $noPakta);
+        $pdf->writeHTML($html, true, false, true, false, '');
+        $pdf->Output('Pakta_Integritas_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $noPakta) . '.pdf', 'I');
+    }
+
+    /**
+     * Cetak PDF Berita Acara Pengembalian Barang (Pemegang Barang -> Pengurus Barang)
+     */
+    public function cetakBastKembali($id_bast = 0)
+    {
+        $ctx = $this->_load_bast_pdf_context($id_bast);
+        if (!$ctx) return;
+
+        $b       = $ctx['bast'];
+        $kepala  = $ctx['kepala'];
+        $opd     = !empty($b->nama_lokasi) && strtolower($b->nama_lokasi) !== 'tidak diketahui'
+            ? strtoupper($b->nama_lokasi) : 'SEKRETARIAT DAERAH';
+        $tglKemb = $this->_tgl_indo_resmi(!empty($b->tanggal_kembali) ? $b->tanggal_kembali : date('Y-m-d'));
+        $tblAset = $this->_build_aset_spec_html($b, $ctx['aset_row'], $ctx['aset_cfg']);
+
+        $noKemb  = !empty($b->nomor_bast_kembali) ? htmlspecialchars((string) $b->nomor_bast_kembali, ENT_QUOTES, 'UTF-8') : ('BAST-K/' . $b->id_bast . '/' . date('Y'));
+        $kondisi = !empty($b->kondisi_kembali) ? htmlspecialchars((string) $b->kondisi_kembali, ENT_QUOTES, 'UTF-8') : 'Baik';
+
+        $p1Nama = htmlspecialchars((string) ($b->pemegang_nama ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p1Nip  = htmlspecialchars((string) ($b->pemegang_nip ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p1Jab  = htmlspecialchars((string) ($b->pemegang_jabatan ?: 'Pemegang Barang'), ENT_QUOTES, 'UTF-8');
+
+        $p2Nama = htmlspecialchars((string) ($b->pengurus_nama ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p2Nip  = htmlspecialchars((string) ($b->pengurus_nip ?: '........................................'), ENT_QUOTES, 'UTF-8');
+        $p2Jab  = htmlspecialchars((string) ($b->pengurus_jabatan ?: 'Pengurus Barang'), ENT_QUOTES, 'UTF-8');
+
+        $kepNama = ($kepala && !empty($kepala->nama_pegawai)) ? htmlspecialchars((string) $kepala->nama_pegawai, ENT_QUOTES, 'UTF-8') : '........................................';
+        $kepNip  = ($kepala && !empty($kepala->nip)) ? 'NIP. ' . htmlspecialchars((string) $kepala->nip, ENT_QUOTES, 'UTF-8') : 'NIP. ...................................';
+
+        $html = '<div style="text-align:center; border-bottom:2.5px solid #000; padding-bottom:6px;">'
+            . '<div style="font-size:12pt; font-weight:bold;">PEMERINTAH KABUPATEN SUMENEP</div>'
+            . '<div style="font-size:13pt; font-weight:bold;">' . htmlspecialchars($opd, ENT_QUOTES, 'UTF-8') . '</div>'
+            . '<div style="font-size:8.5pt; color:#333;">Sistem Informasi Manajemen Barang Milik Daerah (E-BMD)</div>'
+            . '</div>'
+            . '<br/>'
+            . '<div style="text-align:center;">'
+            . '<div style="font-size:12pt; font-weight:bold; text-decoration:underline;">BERITA ACARA PENGEMBALIAN BARANG MILIK DAERAH</div>'
+            . '<div style="font-size:10pt;">Nomor: ' . $noKemb . '</div>'
+            . '</div>'
+            . '<br/>'
+            . '<p style="text-align:justify; line-height:1.5;">Pada hari ini <strong>' . $tglKemb['hari'] . '</strong> tanggal <strong>' . $tglKemb['tanggal'] . '</strong> bulan <strong>' . $tglKemb['bulan'] . '</strong> tahun <strong>' . $tglKemb['tahun'] . '</strong>, kami yang bertanda tangan di bawah ini:</p>'
+            . '<table cellpadding="2" cellspacing="0" width="100%" style="font-size:9.5pt;">'
+            . '<tr><td width="5%"><strong>1.</strong></td><td width="22%">Nama</td><td width="3%">:</td><td width="70%"><strong>' . $p1Nama . '</strong></td></tr>'
+            . '<tr><td></td><td>NIP</td><td>:</td><td>' . $p1Nip . '</td></tr>'
+            . '<tr><td></td><td>Jabatan</td><td>:</td><td>' . $p1Jab . '</td></tr>'
+            . '<tr><td></td><td colspan="3">Selanjutnya disebut sebagai <strong>PIHAK PERTAMA</strong> (Pemegang Barang yang Mengembalikan).</td></tr>'
+            . '<tr><td colspan="4" height="6"></td></tr>'
+            . '<tr><td><strong>2.</strong></td><td>Nama</td><td>:</td><td><strong>' . $p2Nama . '</strong></td></tr>'
+            . '<tr><td></td><td>NIP</td><td>:</td><td>' . $p2Nip . '</td></tr>'
+            . '<tr><td></td><td>Jabatan</td><td>:</td><td>' . $p2Jab . '</td></tr>'
+            . '<tr><td></td><td colspan="3">Selanjutnya disebut sebagai <strong>PIHAK KEDUA</strong> (Pengurus Barang yang Menerima Kembali).</td></tr>'
+            . '</table>'
+            . '<p style="text-align:justify; line-height:1.5;"><strong>PIHAK PERTAMA</strong> mengembalikan kepada <strong>PIHAK KEDUA</strong> Barang Milik Daerah (BMD) yang sebelumnya diserahkan berdasarkan BAST Nomor <strong>' . htmlspecialchars((string) $b->nomor_bast, ENT_QUOTES, 'UTF-8') . '</strong> dalam kondisi <strong>' . $kondisi . '</strong>, dengan rincian sebagai berikut:</p>'
+            . $tblAset
+            . '<p style="text-align:justify; line-height:1.5;">Dengan ditandatanganinya Berita Acara Pengembalian ini, maka Berita Acara Serah Terima Nomor <strong>' . htmlspecialchars((string) $b->nomor_bast, ENT_QUOTES, 'UTF-8') . '</strong> dinyatakan <strong>SELESAI</strong> dan tanggung jawab pengelolaan barang kembali kepada <strong>PIHAK KEDUA</strong> (Pengurus Barang).</p>'
+            . '<br/>'
+            . '<table nobr="true" cellpadding="2" cellspacing="0" width="100%" style="font-size:9.5pt; text-align:center;">'
+            . '<tr>'
+                . '<td width="50%"><strong>PIHAK KEDUA</strong><br/>Pengurus Barang (Yang Menerima)</td>'
+                . '<td width="50%">Sumenep, ' . $tglKemb['lengkap'] . '<br/><strong>PIHAK PERTAMA</strong><br/>Pemegang Barang (Yang Mengembalikan)</td>'
+            . '</tr>'
+            . '<tr><td height="44"></td><td></td></tr>'
+            . '<tr>'
+                . '<td><strong><u>' . $p2Nama . '</u></strong><br/>NIP. ' . $p2Nip . '</td>'
+                . '<td><strong><u>' . $p1Nama . '</u></strong><br/>NIP. ' . $p1Nip . '</td>'
+            . '</tr>'
+            . '<tr><td colspan="2" height="10"></td></tr>'
+            . '<tr><td colspan="2">Mengetahui,<br/><strong>Kepala ' . htmlspecialchars($opd, ENT_QUOTES, 'UTF-8') . '</strong></td></tr>'
+            . '<tr><td colspan="2" height="42"></td></tr>'
+            . '<tr><td colspan="2"><strong><u>' . $kepNama . '</u></strong><br/>' . $kepNip . '</td></tr>'
+            . '</table>';
+
+        $pdf = $this->_init_pdf('BAST_Pengembalian_' . $noKemb);
+        $pdf->writeHTML($html, true, false, true, false, '');
+        $pdf->Output('BAST_Pengembalian_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $noKemb) . '.pdf', 'I');
+    }
+
+    /**
+     * Halaman Kelola Pegawai khusus Mobile (Tambah, Ubah, Nonaktifkan)
+     */
+    public function pegawai()
+    {
+        $this->_render_mobile('mobile/v_pegawai', array(), 'menu', 'Data Pegawai · E-BMD Mobile');
+    }
+
+    /**
+     * Endpoint JSON daftar pegawai mobile (filter status aktif/nonaktif & pencarian)
+     */
+    public function getPegawaiFeed()
+    {
+        $status  = trim((string) $this->input->post('status'));
+        $fsearch = trim((string) $this->input->post('fsearch'));
+        $start   = max(0, (int) $this->input->post('start'));
+        $length  = (int) $this->input->post('length');
+        if ($length <= 0) $length = 20;
+
+        $where = array();
+        if ($status === '1') {
+            $where[] = '(status_aktif = 1 OR status_aktif IS NULL)';
+        } elseif ($status === '0') {
+            $where[] = 'status_aktif = 0';
+        }
+
+        if ($fsearch !== '') {
+            $kw = $this->db->escape_like_str(strtolower($fsearch));
+            $where[] = "(LOWER(COALESCE(nama_pegawai, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(nip, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(jabatan, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(telepon, '')) LIKE '%{$kw}%')";
+        }
+
+        $where_sql = count($where) > 0 ? (' WHERE ' . implode(' AND ', $where)) : '';
+
+        $cnt   = $this->db->query("SELECT COUNT(*) AS cnt FROM pegawai{$where_sql}")->row();
+        $total = $cnt ? (int) $cnt->cnt : 0;
+
+        $rows = $this->db->query(
+            "SELECT id_pegawai, nip, nama_pegawai, pangkat, gol_ruang, jabatan, telepon, alamat, status_aktif "
+            . "FROM pegawai{$where_sql} "
+            . "ORDER BY COALESCE(status_aktif, 1) DESC, nama_pegawai ASC "
+            . "LIMIT {$start}, {$length}"
+        )->result();
+
+        $items = array();
+        foreach ($rows as $r) {
+            $is_aktif = ($r->status_aktif === null || (int) $r->status_aktif === 1) ? 1 : 0;
+            $items[] = array(
+                'id_pegawai'   => (string) $r->id_pegawai,
+                'nip'          => (string) ($r->nip ?? ''),
+                'nama_pegawai' => (string) ($r->nama_pegawai ?? ''),
+                'pangkat'      => (string) ($r->pangkat ?? ''),
+                'gol_ruang'    => (string) ($r->gol_ruang ?? ''),
+                'jabatan'      => (string) ($r->jabatan ?? ''),
+                'telepon'      => (string) ($r->telepon ?? ''),
+                'alamat'       => (string) ($r->alamat ?? ''),
+                'status_aktif' => $is_aktif,
+            );
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'total'   => $total,
+            'items'   => $items,
+        )));
+    }
+
+    /**
+     * Tambah atau Ubah data pegawai dari mobile
+     */
+    public function savePegawai()
+    {
+        $id_pegawai   = trim((string) $this->input->post('id_pegawai'));
+        $nama_pegawai = trim((string) $this->input->post('nama_pegawai'));
+        $nip          = trim((string) $this->input->post('nip'));
+        $pangkat      = trim((string) $this->input->post('pangkat'));
+        $gol_ruang    = trim((string) $this->input->post('gol_ruang'));
+        $jabatan      = trim((string) $this->input->post('jabatan'));
+        $telepon      = trim((string) $this->input->post('telepon'));
+        $alamat       = trim((string) $this->input->post('alamat'));
+        $wilayahId    = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+        $userId       = isset($this->jwt->user_id) ? $this->jwt->user_id : null;
+
+        if ($nama_pegawai === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Nama pegawai wajib diisi.',
+            )));
+            return;
+        }
+
+        $payload = array(
+            'nip'          => $nip,
+            'nama_pegawai' => $nama_pegawai,
+            'pangkat'      => $pangkat,
+            'gol_ruang'    => $gol_ruang,
+            'jabatan'      => $jabatan,
+            'telepon'      => $telepon,
+            'alamat'       => $alamat,
+        );
+
+        if ($id_pegawai === '') {
+            $new_id = function_exists('getKey') ? getKey($userId) : ('PEG' . time() . mt_rand(100, 999));
+            $payload['id_pegawai']       = (string) $new_id;
+            $payload['master_lokasi_id'] = (string) $wilayahId;
+            $payload['status_aktif']     = 1;
+            $payload['created_at']       = date('Y-m-d H:i:s');
+            $payload['created_by']       = $userId;
+
+            $ok = $this->db->insert('pegawai', $payload);
+            $msg = 'Pegawai baru berhasil ditambahkan.';
+        } else {
+            $payload['updated_at'] = date('Y-m-d H:i:s');
+            $payload['updated_by'] = $userId;
+
+            $ok = $this->db->where('id_pegawai', $id_pegawai)->update('pegawai', $payload);
+            $msg = 'Data pegawai berhasil diperbarui.';
+        }
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => true,
+                'message' => $msg,
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan data pegawai.',
+            )));
+        }
+    }
+
+    /**
+     * Nonaktifkan atau aktifkan kembali pegawai (status_aktif: 0 / 1)
+     */
+    public function togglePegawaiStatus()
+    {
+        $id_pegawai   = trim((string) $this->input->post('id_pegawai'));
+        $status_aktif = ((int) $this->input->post('status_aktif') === 1) ? 1 : 0;
+
+        if ($id_pegawai === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'ID pegawai tidak valid.',
+            )));
+            return;
+        }
+
+        $ok = $this->db->where('id_pegawai', $id_pegawai)->update('pegawai', array(
+            'status_aktif' => $status_aktif,
+            'updated_at'   => date('Y-m-d H:i:s'),
+            'updated_by'   => isset($this->jwt->user_id) ? $this->jwt->user_id : null,
+        ));
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'      => true,
+                'status_aktif' => $status_aktif,
+                'message'      => $status_aktif === 1 ? 'Pegawai berhasil diaktifkan kembali.' : 'Pegawai berhasil dinonaktifkan.',
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal mengubah status pegawai.',
+            )));
+        }
+    }
+
+    /**
+     * Halaman Pengaturan Pejabat Lokasi (hanya ubah kepala_id, bendahara_id, pengurus_barang_id)
+     */
+    public function lokasi()
+    {
+        $this->_render_mobile('mobile/v_lokasi', array(), 'menu', 'Pengaturan Lokasi · E-BMD Mobile');
+    }
+
+    /**
+     * Endpoint JSON daftar master_lokasi beserta nama Kepala, Bendahara, Pengurus Barang
+     */
+    public function getLokasiFeed()
+    {
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+        $fsearch   = trim((string) $this->input->post('fsearch'));
+        $where     = array("TRIM(COALESCE(l.id_master_lokasi, '')) != ''");
+
+        if ($wilayahId != '1') {
+            $where[] = 'l.id_master_lokasi = ' . $this->db->escape($wilayahId);
+        }
+
+        if ($fsearch !== '') {
+            $kw = $this->db->escape_like_str(strtolower($fsearch));
+            $where[] = "(LOWER(COALESCE(l.nama_lokasi, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(l.kode_sipd, '')) LIKE '%{$kw}%')";
+        }
+
+        $where_sql = ' WHERE ' . implode(' AND ', $where);
+
+        $rows = $this->db->query(
+            "SELECT l.id_master_lokasi, l.kode_sipd, l.nama_lokasi, l.kepala_id, l.bendahara_id, l.pengurus_barang_id, "
+            . "pk.nama_pegawai AS _kepala_nama, pb.nama_pegawai AS _bendahara_nama, pp.nama_pegawai AS _pengurus_nama "
+            . "FROM master_lokasi l "
+            . "LEFT JOIN pegawai pk ON pk.id_pegawai = l.kepala_id "
+            . "LEFT JOIN pegawai pb ON pb.id_pegawai = l.bendahara_id "
+            . "LEFT JOIN pegawai pp ON pp.id_pegawai = l.pengurus_barang_id"
+            . "{$where_sql} ORDER BY l.nama_lokasi ASC LIMIT 100"
+        )->result();
+
+        $items = array();
+        foreach ($rows as $r) {
+            $items[] = array(
+                'id_master_lokasi'   => (string) $r->id_master_lokasi,
+                'kode_sipd'          => (string) ($r->kode_sipd ?? ''),
+                'nama_lokasi'        => (string) ($r->nama_lokasi ?? '-'),
+                'kepala_id'          => trim((string) ($r->kepala_id ?? '')),
+                'kepala_nama'        => trim((string) ($r->_kepala_nama ?? '')) !== '' ? (string) $r->_kepala_nama : 'Belum ditetapkan',
+                'bendahara_id'       => trim((string) ($r->bendahara_id ?? '')),
+                'bendahara_nama'     => trim((string) ($r->_bendahara_nama ?? '')) !== '' ? (string) $r->_bendahara_nama : 'Belum ditetapkan',
+                'pengurus_barang_id' => trim((string) ($r->pengurus_barang_id ?? '')),
+                'pengurus_nama'      => trim((string) ($r->_pengurus_nama ?? '')) !== '' ? (string) $r->_pengurus_nama : 'Belum ditetapkan',
+            );
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'items'   => $items,
+        )));
+    }
+
+    /**
+     * Update HANYA kepala_id, bendahara_id, dan pengurus_barang_id pada master_lokasi
+     */
+    public function updateLokasiPejabat()
+    {
+        $id_lokasi = trim((string) $this->input->post('id_master_lokasi'));
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id_lokasi === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'ID lokasi tidak valid.',
+            )));
+            return;
+        }
+
+        if ($wilayahId != '1' && $id_lokasi !== (string) $wilayahId) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses untuk mengubah lokasi ini.',
+            )));
+            return;
+        }
+
+        $kepala_id    = trim((string) $this->input->post('kepala_id'));
+        $bendahara_id = trim((string) $this->input->post('bendahara_id'));
+        $pengurus_id  = trim((string) $this->input->post('pengurus_barang_id'));
+
+        $update = array(
+            'kepala_id'          => $kepala_id !== '' ? $kepala_id : null,
+            'bendahara_id'       => $bendahara_id !== '' ? $bendahara_id : null,
+            'pengurus_barang_id' => $pengurus_id !== '' ? $pengurus_id : null,
+            'updated_at'         => date('Y-m-d H:i:s'),
+            'updated_by'         => isset($this->jwt->user_id) ? $this->jwt->user_id : null,
+        );
+
+        $ok = $this->db->where('id_master_lokasi', $id_lokasi)->update('master_lokasi', $update);
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => true,
+                'message' => 'Data pejabat lokasi berhasil diperbarui.',
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan perubahan pejabat lokasi.',
+            )));
+        }
     }
 
     /**

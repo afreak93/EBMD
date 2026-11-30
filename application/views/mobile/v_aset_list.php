@@ -1,7 +1,12 @@
 <?php
 $cfg = isset($cfg) ? $cfg : array('kib'=>'KIB','title'=>'Data Aset','icon'=>'fa-cubes','color'=>'#0b4f78','bg'=>'#eff6ff');
-$total_items = isset($total_items) ? (int) $total_items : 0;
-$total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
+$total_items      = isset($total_items) ? (int) $total_items : 0;
+$total_nilai      = isset($total_nilai) ? (float) $total_nilai : 0;
+$has_status_label = !empty($has_status_label);
+$labeled_items    = isset($labeled_items) ? (int) $labeled_items : 0;
+$labeled_nilai    = isset($labeled_nilai) ? (float) $labeled_nilai : 0;
+$pct_label_items  = isset($pct_label_items) ? (float) $pct_label_items : 0;
+$pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
 ?>
 
 <style>
@@ -95,6 +100,56 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         font-size: 17px;
         font-weight: 800;
         color: #ffffff;
+    }
+
+    .al-label-stats {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.18);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .al-ls-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 11.5px;
+        color: #e0f2fe;
+    }
+
+    .al-ls-row strong {
+        color: #ffffff;
+        font-weight: 800;
+    }
+
+    .al-ls-pct {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(52, 211, 153, 0.22);
+        color: #6ee7b7;
+        font-size: 10.5px;
+        font-weight: 800;
+        margin-left: 4px;
+    }
+
+    .al-ls-bar {
+        height: 6px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+        margin-top: 4px;
+    }
+
+    .al-ls-bar > span {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #34d399, #38bdf8);
+        transition: width 0.3s ease;
     }
 
     /* Search box */
@@ -660,6 +715,36 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         color: #15803d;
     }
 
+    .al-mpill.warn {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .al-label-toggle-btn {
+        border: 1.5px solid #f59e0b;
+        background: #fffbeb;
+        color: #b45309;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 5px 10px;
+        border-radius: 9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .al-label-toggle-btn.is-labeled {
+        border-color: #10b981;
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .al-label-toggle-btn:disabled {
+        opacity: 0.6;
+    }
+
     .bs-media-box {
         margin: 0 0 12px;
         padding: 12px 14px;
@@ -810,6 +895,248 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         opacity: 0.6;
     }
 
+    /* Ubah Data Kendaraan Form inside Bottom-Sheet */
+    .bs-edit-data-btn {
+        width: 100%;
+        height: 44px;
+        margin: 0 0 12px;
+        border: 1.5px solid #0b2d52;
+        border-radius: 13px;
+        background: #ffffff;
+        color: #0b2d52;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        cursor: pointer;
+    }
+
+    .bs-edit-data-btn.active {
+        background: #0b2d52;
+        color: #ffffff;
+    }
+
+    .bs-edit-form {
+        display: none;
+        margin: 0 0 14px;
+        padding: 14px;
+        border-radius: 16px;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+    }
+
+    .bs-ef-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .bs-ef-field {
+        margin-bottom: 10px;
+    }
+
+    .bs-ef-field.full {
+        grid-column: 1 / -1;
+    }
+
+    .bs-ef-field label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 4px;
+    }
+
+    .bs-ef-input {
+        width: 100%;
+        height: 42px;
+        padding: 0 11px;
+        border-radius: 10px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        font-family: inherit;
+        font-size: 14px;
+        color: #0f172a;
+        outline: none;
+    }
+
+    .bs-ef-input:focus {
+        border-color: #0284c7;
+    }
+
+    textarea.bs-ef-input {
+        height: 68px;
+        padding: 8px 11px;
+        resize: vertical;
+    }
+
+    /* ================= BAST & PAKTA INTEGRITAS PANEL ================= */
+    .bs-bast-box {
+        margin: 0 0 12px;
+        padding: 13px 14px;
+        border-radius: 14px;
+        background: #f5f3ff;
+        border: 1px solid #ddd6fe;
+    }
+
+    .bs-bast-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .bs-bast-title {
+        font-size: 11.5px;
+        font-weight: 800;
+        color: #5b21b6;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .bast-badge {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 3px 8px;
+        border-radius: 999px;
+        text-transform: uppercase;
+    }
+
+    .bast-badge.draft { background: #fef3c7; color: #b45309; }
+    .bast-badge.aktif { background: #dcfce7; color: #15803d; }
+    .bast-badge.selesai { background: #e2e8f0; color: #475569; }
+    .bast-badge.belum { background: #f1f5f9; color: #94a3b8; }
+
+    .bs-bast-meta {
+        font-size: 12px;
+        color: #334155;
+        line-height: 1.45;
+        margin-bottom: 10px;
+    }
+
+    .bs-bast-docs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .bs-doc-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 11px;
+        padding: 9px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .bs-doc-name {
+        font-size: 11px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .bs-doc-actions {
+        display: flex;
+        gap: 5px;
+    }
+
+    .bs-doc-btn {
+        flex: 1;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 6px;
+        font-family: inherit;
+        font-size: 10.5px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: center;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .bs-doc-btn.upload { background: #5b21b6; color: #ffffff; }
+    .bs-doc-btn.view { background: #e0f2fe; color: #0369a1; }
+
+    .bs-bast-primary-btn {
+        width: 100%;
+        height: 40px;
+        border: none;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #5b21b6, #7c3aed);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .bs-bast-return-btn {
+        width: 100%;
+        height: 40px;
+        border: 1.5px solid #fca5a5;
+        border-radius: 11px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .bs-bast-subform {
+        display: none;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed #c4b5fd;
+    }
+
+    .bs-bast-hist-item {
+        margin-top: 8px;
+        padding: 9px 10px;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        font-size: 11.5px;
+        color: #334155;
+    }
+
+    .bs-bast-hist-links {
+        margin-top: 6px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .bs-bast-hist-links a {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 7px;
+        background: #f1f5f9;
+        color: #0b4f78;
+        text-decoration: none;
+    }
+
     @keyframes bsSlideUp {
         from { transform: translateY(30px); opacity: 0.6; }
         to { transform: translateY(0); opacity: 1; }
@@ -837,6 +1164,30 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         <span>Total Nilai Perolehan</span>
         <strong>Rp <?= number_format($total_nilai, 0, ',', '.') ?></strong>
     </div>
+    <?php if ($has_status_label): ?>
+    <div class="al-label-stats">
+        <div>
+            <div class="al-ls-row">
+                <span><i class="fa fa-tag"></i> Sudah Dilabel</span>
+                <span>
+                    <strong id="hdrLabelItems"><?= number_format($labeled_items, 0, ',', '.') ?> / <?= number_format($total_items, 0, ',', '.') ?> item</strong>
+                    <span id="hdrPctItems" class="al-ls-pct"><?= $pct_label_items ?>%</span>
+                </span>
+            </div>
+            <div class="al-ls-bar"><span id="hdrBarItems" style="width: <?= min(100, $pct_label_items) ?>%;"></span></div>
+        </div>
+        <div>
+            <div class="al-ls-row">
+                <span><i class="fa fa-money"></i> Nilai Aset Dilabel</span>
+                <span>
+                    <strong id="hdrLabelNilai">Rp <?= number_format($labeled_nilai, 0, ',', '.') ?></strong>
+                    <span id="hdrPctNilai" class="al-ls-pct"><?= $pct_label_nilai ?>%</span>
+                </span>
+            </div>
+            <div class="al-ls-bar"><span id="hdrBarNilai" style="width: <?= min(100, $pct_label_nilai) ?>%; background: linear-gradient(90deg, #fbbf24, #34d399);"></span></div>
+        </div>
+    </div>
+    <?php endif; ?>
 </section>
 
 <!-- SEARCH -->
@@ -945,6 +1296,122 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                 <i class="fa fa-qrcode"></i> <span>Buat QR</span>
             </button>
         </div>
+
+        <!-- TOMBOL CEPAT LABEL BARANG & UBAH DATA KENDARAAN -->
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <button type="button" id="btnQuickLabelSheet" class="al-label-toggle-btn" style="flex:0.45; height:44px; justify-content:center; border-radius:13px; font-size:12.5px;">
+                <i class="fa fa-tag"></i> <span>Label Barang</span>
+            </button>
+            <button type="button" id="btnToggleVehEdit" class="bs-edit-data-btn" style="flex:0.55; margin:0;">
+                <i class="fa fa-edit"></i> <span>Ubah Data</span>
+            </button>
+        </div>
+
+        <form id="vehEditForm" class="bs-edit-form">
+            <div class="bs-ef-grid">
+                <div class="bs-ef-field full">
+                    <label for="ef_nama">Nama Kendaraan *</label>
+                    <input type="text" id="ef_nama" name="nama_alat_angkutan" class="bs-ef-input" required />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_nopol">Nomor Polisi</label>
+                    <input type="text" id="ef_nopol" name="nomor_polisi" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_merk">Merk</label>
+                    <input type="text" id="ef_merk" name="merk" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_tipe">Tipe</label>
+                    <input type="text" id="ef_tipe" name="tipe" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_warna">Warna</label>
+                    <input type="text" id="ef_warna" name="warna" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_cc">Kapasitas Mesin</label>
+                    <input type="text" id="ef_cc" name="kapasitas_mesin" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_rangka">Nomor Rangka</label>
+                    <input type="text" id="ef_rangka" name="nomor_rangka" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_mesin">Nomor Mesin</label>
+                    <input type="text" id="ef_mesin" name="nomor_mesin" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_bpkb">Nomor BPKB</label>
+                    <input type="text" id="ef_bpkb" name="nomor_bpkb" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_tgl_bpkb">Tgl BPKB</label>
+                    <input type="date" id="ef_tgl_bpkb" name="tgl_bpkb" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_stnk1">STNK Tahunan</label>
+                    <input type="date" id="ef_stnk1" name="tgl_stnk_tahunan" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_stnk5">STNK 5 Tahunan</label>
+                    <input type="date" id="ef_stnk5" name="tgl_stnk_lima_tahunan" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_thn_buat">Thn Pembuatan</label>
+                    <input type="text" id="ef_thn_buat" name="tahun_pembuatan" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_thn_oleh">Thn Perolehan</label>
+                    <input type="number" id="ef_thn_oleh" name="tahun_perolehan" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_kondisi">Kondisi</label>
+                    <select id="ef_kondisi" name="kondisi_id" class="bs-ef-input">
+                        <option value="0">- Pilih Kondisi -</option>
+                        <?php if (!empty($kondisi_list)): foreach ($kondisi_list as $k): ?>
+                        <option value="<?= (int) $k->id_master_kondisi ?>"><?= htmlspecialchars($k->nama_kondisi, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; endif; ?>
+                    </select>
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_asal">Asal Usul</label>
+                    <input type="text" id="ef_asal" name="asal_usul" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_nilai_baru">Nilai Baru (Rp)</label>
+                    <input type="number" step="any" id="ef_nilai_baru" name="nilai_baru" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_nilai">Nilai Perolehan (Rp)</label>
+                    <input type="number" step="any" id="ef_nilai" name="nilai_perolehan" class="bs-ef-input" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_calon_hapus">Calon Penghapusan</label>
+                    <select id="ef_calon_hapus" name="calon_penghapusan" class="bs-ef-input">
+                        <option value="0">Tidak</option>
+                        <option value="1">Ya</option>
+                    </select>
+                </div>
+                <div class="bs-ef-field">
+                    <label for="ef_status_label">Status Label</label>
+                    <select id="ef_status_label" name="status_label" class="bs-ef-input">
+                        <option value="0">Belum Label</option>
+                        <option value="1">Sudah Label</option>
+                    </select>
+                </div>
+                <div class="bs-ef-field full">
+                    <label for="ef_ket">Keterangan</label>
+                    <textarea id="ef_ket" name="keterangan" class="bs-ef-input"></textarea>
+                </div>
+            </div>
+            <div class="bs-picker-actions">
+                <button type="button" id="btnCancelVehEdit" class="bs-btn-cancel">Batal</button>
+                <button type="submit" id="btnSaveVehEdit" class="bs-btn-save">
+                    <i class="fa fa-save"></i> Simpan Data
+                </button>
+            </div>
+        </form>
         <?php endif; ?>
 
         <!-- PEMEGANG ASET (PEGAWAI) + EDIT -->
@@ -995,6 +1462,93 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             </div>
         </div>
 
+        <!-- BAST BARANG & PAKTA INTEGRITAS -->
+        <div id="bsBastBox" class="bs-bast-box">
+            <div class="bs-bast-head">
+                <div class="bs-bast-title"><i class="fa fa-file-text-o"></i> BAST &amp; Pakta Integritas</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <a href="javascript:;" id="btnToggleBastHistory" style="display:none; font-size:11px; font-weight:700; color:#5b21b6; text-decoration:none;">
+                        <i class="fa fa-history"></i> <span>Riwayat (0)</span>
+                    </a>
+                    <span id="bsBastStatusBadge" class="bast-badge selesai" style="display:none;">-</span>
+                </div>
+            </div>
+
+            <div id="bsBastBody" style="font-size:12px; color:#64748b;">
+                Memeriksa status BAST...
+            </div>
+
+            <!-- Form Buat BAST & Pakta Integritas Baru -->
+            <form id="bastCreateForm" class="bs-bast-subform">
+                <div class="bs-ef-field">
+                    <label for="bc_nomor">Nomor BAST *</label>
+                    <input type="text" id="bc_nomor" name="nomor_bast" class="bs-ef-input" placeholder="Mis. BAST/001/2026" required />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="bc_pakta">Nomor Pakta Integritas</label>
+                    <input type="text" id="bc_pakta" name="nomor_pakta" class="bs-ef-input" placeholder="Mis. PI/001/2026" />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="bc_tgl">Tanggal Serah Terima *</label>
+                    <input type="date" id="bc_tgl" name="tanggal_serah" class="bs-ef-input" value="<?= date('Y-m-d') ?>" required />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="bc_ket">Keterangan</label>
+                    <input type="text" id="bc_ket" name="keterangan" class="bs-ef-input" placeholder="Opsional..." />
+                </div>
+                <div class="bs-picker-actions">
+                    <button type="button" id="btnCancelBastCreate" class="bs-btn-cancel">Batal</button>
+                    <button type="submit" id="btnSaveBastCreate" class="bs-btn-save">
+                        <i class="fa fa-check"></i> Simpan BAST
+                    </button>
+                </div>
+            </form>
+
+            <!-- Form Pengembalian Barang (Wajib Upload BAST Pengembalian) -->
+            <form id="bastReturnForm" class="bs-bast-subform" enctype="multipart/form-data">
+                <div style="font-size:11.5px; font-weight:700; color:#b91c1c; margin-bottom:8px;">
+                    <i class="fa fa-exclamation-circle"></i> Wajib unggah BAST Pengembalian (Pemegang &rarr; Pengurus Barang) untuk menyelesaikan BAST lama.
+                </div>
+                <div class="bs-ef-field">
+                    <label for="br_nomor">Nomor BAST Pengembalian</label>
+                    <input type="text" id="br_nomor" name="nomor_bast_kembali" class="bs-ef-input" placeholder="Mis. BAST-K/001/2026" />
+                </div>
+                <div class="bs-ef-grid">
+                    <div class="bs-ef-field">
+                        <label for="br_tgl">Tanggal Kembali *</label>
+                        <input type="date" id="br_tgl" name="tanggal_kembali" class="bs-ef-input" value="<?= date('Y-m-d') ?>" required />
+                    </div>
+                    <div class="bs-ef-field">
+                        <label for="br_kondisi">Kondisi Barang</label>
+                        <select id="br_kondisi" name="kondisi_kembali" class="bs-ef-input">
+                            <option value="Baik">Baik</option>
+                            <option value="Rusak Ringan">Rusak Ringan</option>
+                            <option value="Rusak Berat">Rusak Berat</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bs-ef-field">
+                    <label for="br_file">Upload BAST Pengembalian (Foto / PDF) *</label>
+                    <input type="file" id="br_file" name="file_bast_pengembalian" accept="image/*,.pdf" class="bs-ef-input" style="padding-top:8px;" required />
+                </div>
+                <div class="bs-ef-field">
+                    <label for="br_ket">Catatan Pengembalian</label>
+                    <input type="text" id="br_ket" name="keterangan" class="bs-ef-input" placeholder="Opsional..." />
+                </div>
+                <div class="bs-picker-actions">
+                    <button type="button" id="btnCancelBastReturn" class="bs-btn-cancel">Batal</button>
+                    <button type="submit" id="btnSaveBastReturn" class="bs-btn-save" style="background:#dc2626;">
+                        <i class="fa fa-check-circle"></i> Selesaikan BAST
+                    </button>
+                </div>
+            </form>
+
+            <input type="file" id="bastDocUploadInput" accept="image/*,.pdf" style="display:none;" />
+
+            <!-- Riwayat Arsip BAST Selesai -->
+            <div id="bsBastHistory" style="margin-top:10px; display:none;"></div>
+        </div>
+
         <div id="bsRows" class="bs-rows"></div>
 
         <a id="bsMapBtn" href="#" target="_blank" class="bs-map-btn">
@@ -1016,12 +1570,33 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         var searchTimer = null;
         var itemCache = [];
         var activeItemIdx = -1;
-        var selectedPegawaiId = 0;
+        var selectedPegawaiId = '';
         var pegSearchTimer = null;
         var selectedRuanganId = 0;
         var roomSearchTimer = null;
         var isKendaraan = <?= $jenis === 'kendaraan' ? 'true' : 'false' ?>;
         var activeUploadField = '';
+        var hdrTotalItems   = <?= $total_items ?>;
+        var hdrTotalNilai   = <?= $total_nilai ?>;
+        var hdrLabeledItems = <?= $labeled_items ?>;
+        var hdrLabeledNilai = <?= $labeled_nilai ?>;
+
+        function refreshHeaderLabelStats(deltaItems, deltaNilai) {
+            if (!$('#hdrLabelItems').length) return;
+            hdrLabeledItems = Math.max(0, Math.min(hdrTotalItems, hdrLabeledItems + deltaItems));
+            hdrLabeledNilai = Math.max(0, Math.min(hdrTotalNilai, hdrLabeledNilai + deltaNilai));
+
+            var pctI = hdrTotalItems > 0 ? Math.round((hdrLabeledItems / hdrTotalItems) * 1000) / 10 : 0;
+            var pctN = hdrTotalNilai > 0 ? Math.round((hdrLabeledNilai / hdrTotalNilai) * 1000) / 10 : 0;
+
+            $('#hdrLabelItems').text(hdrLabeledItems.toLocaleString('id-ID') + ' / ' + hdrTotalItems.toLocaleString('id-ID') + ' item');
+            $('#hdrPctItems').text(pctI + '%');
+            $('#hdrBarItems').css('width', Math.min(100, pctI) + '%');
+
+            $('#hdrLabelNilai').text('Rp ' + Math.round(hdrLabeledNilai).toLocaleString('id-ID'));
+            $('#hdrPctNilai').text(pctN + '%');
+            $('#hdrBarNilai').css('width', Math.min(100, pctN) + '%');
+        }
 
         function renderPhotoSlot($el, url, iconClass) {
             if (url) {
@@ -1070,9 +1645,9 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                     var html = '';
                     for (var i = 0; i < list.length; i++) {
                         var p = list[i];
-                        var isSel = (p.id === selectedPegawaiId);
+                        var isSel = (String(p.id) === String(selectedPegawaiId));
                         var sub = [p.nip, p.jabatan].filter(Boolean).join(' · ');
-                        html += '<div class="bs-peg-item' + (isSel ? ' selected' : '') + '" data-peg-id="' + p.id + '">'
+                        html += '<div class="bs-peg-item' + (isSel ? ' selected' : '') + '" data-peg-id="' + esc(p.id) + '">'
                             + '<div>'
                                 + '<div class="bs-peg-name">' + esc(p.nama) + '</div>'
                                 + (sub ? '<div class="bs-peg-sub">' + esc(sub) + '</div>' : '')
@@ -1093,7 +1668,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             if (!item) return;
 
             activeItemIdx = idx;
-            selectedPegawaiId = item.pegawai_id || 0;
+            selectedPegawaiId = item.pegawai_id ? String(item.pegawai_id) : '';
             selectedRuanganId = item.ruangan_id || 0;
 
             $('#bsCode').text(item.code || '-');
@@ -1103,14 +1678,17 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             $('#bsRoomName').text(item.ruangan_nama || 'Belum ditetapkan');
             $('#bsPickerPanel').hide();
             $('#bsRoomPickerPanel').hide();
-            $('#btnSaveHolder').prop('disabled', selectedPegawaiId <= 0);
+            $('#btnSaveHolder').prop('disabled', !selectedPegawaiId || selectedPegawaiId === '0');
             $('#btnSaveRoom').prop('disabled', selectedRuanganId <= 0);
 
-            if (isKendaraan) {
+        if (isKendaraan) {
                 renderPhotoSlot($('#bsPrevBarang'), item.img_barang, 'fa-car');
                 renderPhotoSlot($('#bsPrevStnk'), item.img_stnk, 'fa-id-card-o');
                 renderPhotoSlot($('#bsPrevBpkb'), item.img_bpkb, 'fa-book');
                 renderQrSlot(item.img_qr, item.code);
+                renderSheetLabelBtn(item);
+                $('#vehEditForm').hide();
+                $('#btnToggleVehEdit').removeClass('active').find('span').text('Ubah Data');
             }
 
             var rowsHtml = '';
@@ -1130,6 +1708,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             }
 
             $('#asetDetailSheet').addClass('open');
+            loadAsetBast(item);
         }
 
         function closeDetail() {
@@ -1167,15 +1746,15 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         });
 
         $('#bsPegList').on('click', '.bs-peg-item', function() {
-            selectedPegawaiId = parseInt($(this).data('peg-id'), 10) || 0;
+            selectedPegawaiId = String($(this).attr('data-peg-id') || '').trim();
             $('#bsPegList .bs-peg-item').removeClass('selected').find('.fa-check-circle').remove();
             $(this).addClass('selected').append('<i class="fa fa-check-circle" style="color:#0284c7;"></i>');
-            $('#btnSaveHolder').prop('disabled', selectedPegawaiId <= 0);
+            $('#btnSaveHolder').prop('disabled', !selectedPegawaiId || selectedPegawaiId === '0');
         });
 
         $('#btnSaveHolder').on('click', function() {
             var item = itemCache[activeItemIdx];
-            if (!item || selectedPegawaiId <= 0) return;
+            if (!item || !selectedPegawaiId || selectedPegawaiId === '0') return;
 
             var $btn = $(this);
             var orig = $btn.html();
@@ -1199,6 +1778,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                         $('#bsHolderName').text(res.pegawai_nama);
                         $('#alFeed .al-card[data-idx="' + activeItemIdx + '"] .al-holder-text').text(res.pegawai_nama);
                         $('#bsPickerPanel').hide();
+                        loadAsetBast(item);
 
                         if (typeof swal === 'function') {
                             swal({
@@ -1366,7 +1946,108 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             });
         });
 
+        function renderSheetLabelBtn(item) {
+            var isLabeled = item && item.raw && parseInt(item.raw.status_label, 10) === 1;
+            var $btn = $('#btnQuickLabelSheet');
+            if (isLabeled) {
+                $btn.addClass('is-labeled').html('<i class="fa fa-check-circle"></i> <span>Sudah Label</span>');
+            } else {
+                $btn.removeClass('is-labeled').html('<i class="fa fa-tag"></i> <span>Label Barang</span>');
+            }
+        }
+
+        function doToggleLabel(idx, $triggerBtn) {
+            var item = itemCache[idx];
+            if (!item) return;
+
+            var currentVal = (item.raw && parseInt(item.raw.status_label, 10) === 1) ? 1 : 0;
+            var nextVal = currentVal === 1 ? 0 : 1;
+
+            var origHtml = $triggerBtn.html();
+            $triggerBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+
+            var payload = {
+                id: item.id,
+                status_label: nextVal
+            };
+            payload[csrfName] = csrfHash;
+
+            $.ajax({
+                url: '<?= site_url('mobile/toggleKendaraanLabel') ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: payload,
+                success: function(res) {
+                    if (res && res.success) {
+                        if (!item.raw) item.raw = {};
+                        var prevLbl = parseInt(item.raw.status_label, 10) === 1 ? 1 : 0;
+                        item.raw.status_label = res.status_label;
+                        if (prevLbl !== res.status_label) {
+                            var dir = res.status_label === 1 ? 1 : -1;
+                            refreshHeaderLabelStats(dir, dir * (parseFloat(item.nilai) || 0));
+                        }
+
+                        var $card = $('#alFeed .al-card[data-idx="' + idx + '"]');
+                        if ($card.length) {
+                            $card.find('.al-veh-media-wrap').html(buildVehicleCardMedia(item, idx));
+                        }
+                        if (activeItemIdx === idx) {
+                            renderSheetLabelBtn(item);
+                            $('#ef_status_label').val(res.status_label);
+                        }
+
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: res.status_label === 1 ? 'Sudah Dilabel!' : 'Label Dibatalkan',
+                                text: res.message,
+                                type: 'success',
+                                timer: 1100,
+                                showConfirmButton: false
+                            });
+                        }
+                    } else {
+                        $triggerBtn.html(origHtml);
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: 'Gagal',
+                                text: (res && res.message) ? res.message : 'Gagal memperbarui status label.',
+                                type: 'error',
+                                confirmButtonColor: '#0b2d52'
+                            });
+                        }
+                    }
+                },
+                error: function() {
+                    $triggerBtn.html(origHtml);
+                    if (typeof swal === 'function') {
+                        swal({
+                            title: 'Error',
+                            text: 'Terjadi kesalahan koneksi ke server.',
+                            type: 'error',
+                            confirmButtonColor: '#0b2d52'
+                        });
+                    }
+                },
+                complete: function() {
+                    $triggerBtn.prop('disabled', false);
+                }
+            });
+        }
+
         if (isKendaraan) {
+            // Tombol cepat Label Barang langsung dari kartu daftar
+            $('#alFeed').on('click', '.js-card-label-btn', function(e) {
+                e.stopPropagation();
+                var idx = parseInt($(this).data('idx'), 10);
+                doToggleLabel(idx, $(this));
+            });
+
+            // Tombol cepat Label Barang dari dalam detail bottom-sheet
+            $('#btnQuickLabelSheet').on('click', function() {
+                if (activeItemIdx >= 0) {
+                    doToggleLabel(activeItemIdx, $(this));
+                }
+            });
             // Trigger kamera / galeri untuk upload foto kendaraan, STNK, atau BPKB
             $('.bs-cam-btn').on('click', function() {
                 activeUploadField = $(this).data('upload-field');
@@ -1411,7 +2092,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                             // Perbarui indikator di kartu daftar
                             var $card = $('#alFeed .al-card[data-idx="' + activeItemIdx + '"]');
                             if ($card.length) {
-                                $card.find('.al-veh-media-wrap').html(buildVehicleCardMedia(item));
+                                $card.find('.al-veh-media-wrap').html(buildVehicleCardMedia(item, activeItemIdx));
                             }
 
                             if (typeof swal === 'function') {
@@ -1473,7 +2154,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                             renderQrSlot(res.url, res.code);
                             var $card = $('#alFeed .al-card[data-idx="' + activeItemIdx + '"]');
                             if ($card.length) {
-                                $card.find('.al-veh-media-wrap').html(buildVehicleCardMedia(item));
+                                $card.find('.al-veh-media-wrap').html(buildVehicleCardMedia(item, activeItemIdx));
                             }
                             if (typeof swal === 'function') {
                                 swal({
@@ -1510,26 +2191,186 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                     }
                 });
             });
+
+            function fillVehEditForm(item) {
+                var r = item.raw || {};
+                $('#ef_nama').val(r.nama_alat_angkutan || item.name || '');
+                $('#ef_nopol').val(r.nomor_polisi || '');
+                $('#ef_merk').val(r.merk || '');
+                $('#ef_tipe').val(r.tipe || '');
+                $('#ef_warna').val(r.warna || '');
+                $('#ef_cc').val(r.kapasitas_mesin || '');
+                $('#ef_rangka').val(r.nomor_rangka || '');
+                $('#ef_mesin').val(r.nomor_mesin || '');
+                $('#ef_bpkb').val(r.nomor_bpkb || '');
+                $('#ef_tgl_bpkb').val(r.tgl_bpkb || '');
+                $('#ef_stnk1').val(r.tgl_stnk_tahunan || '');
+                $('#ef_stnk5').val(r.tgl_stnk_lima_tahunan || '');
+                $('#ef_thn_buat').val(r.tahun_pembuatan || '');
+                $('#ef_thn_oleh').val(r.tahun_perolehan || '');
+                $('#ef_kondisi').val(r.kondisi_id || 0);
+                $('#ef_asal').val(r.asal_usul || '');
+                $('#ef_nilai_baru').val(r.nilai_baru !== undefined ? r.nilai_baru : '');
+                $('#ef_nilai').val(r.nilai_perolehan !== undefined ? r.nilai_perolehan : '');
+                $('#ef_calon_hapus').val(r.calon_penghapusan ? 1 : 0);
+                $('#ef_status_label').val(r.status_label ? 1 : 0);
+                $('#ef_ket').val(r.keterangan || '');
+            }
+
+            $('#btnToggleVehEdit').on('click', function() {
+                var item = itemCache[activeItemIdx];
+                if (!item) return;
+                var $form = $('#vehEditForm');
+                if ($form.is(':visible')) {
+                    $form.hide();
+                    $(this).removeClass('active').find('span').text('Ubah Data Kendaraan');
+                } else {
+                    fillVehEditForm(item);
+                    $form.show();
+                    $(this).addClass('active').find('span').text('Tutup Form Ubah Data');
+                }
+            });
+
+            $('#btnCancelVehEdit').on('click', function() {
+                $('#vehEditForm').hide();
+                $('#btnToggleVehEdit').removeClass('active').find('span').text('Ubah Data Kendaraan');
+            });
+
+            $('#vehEditForm').on('submit', function(e) {
+                e.preventDefault();
+                var item = itemCache[activeItemIdx];
+                if (!item) return;
+
+                var $btn = $('#btnSaveVehEdit');
+                var origHtml = $btn.html();
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
+
+                var data = $(this).serialize()
+                    + '&id=' + encodeURIComponent(item.id)
+                    + '&' + encodeURIComponent(csrfName) + '=' + encodeURIComponent(csrfHash);
+
+                $.ajax({
+                    url: '<?= site_url('mobile/updateKendaraanData') ?>',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: data,
+                    success: function(res) {
+                        if (res && res.success) {
+                            item.name = res.name;
+                            item.subtitle = res.subtitle;
+                            item.tahun = res.tahun;
+                            item.nilai = res.nilai;
+                            item.nilai_fmt = res.nilai_fmt;
+                            item.details = res.details;
+                            item.raw = res.raw;
+
+                            // Perbarui tampilan bottom-sheet
+                            $('#bsTitle').text(item.name);
+                            $('#bsPrice').text(item.nilai_fmt);
+                            var rowsHtml = '';
+                            for (var i = 0; i < item.details.length; i++) {
+                                rowsHtml += '<div class="bs-row">'
+                                    + '<span class="bs-row-lbl">' + esc(item.details[i].label) + '</span>'
+                                    + '<span class="bs-row-val">' + esc(item.details[i].value) + '</span>'
+                                    + '</div>';
+                            }
+                            $('#bsRows').html(rowsHtml);
+
+                            // Perbarui kartu pada daftar
+                            var $card = $('#alFeed .al-card[data-idx="' + activeItemIdx + '"]');
+                            if ($card.length) {
+                                $card.find('.al-name').text(item.name);
+                                $card.find('.al-sub').html('<i class="fa fa-info-circle"></i> ' + esc(item.subtitle));
+                                $card.find('.al-year').html('<i class="fa fa-calendar-o"></i> ' + esc(item.tahun));
+                                $card.find('.al-price').text(item.nilai_fmt);
+                                $card.find('.al-veh-media-wrap').html(buildVehicleCardMedia(item, activeItemIdx));
+                            }
+                            renderSheetLabelBtn(item);
+
+                            $('#vehEditForm').hide();
+                            $('#btnToggleVehEdit').removeClass('active').find('span').text('Ubah Data');
+
+                            if (typeof swal === 'function') {
+                                swal({
+                                    title: 'Berhasil!',
+                                    text: res.message || 'Data kendaraan berhasil diperbarui.',
+                                    type: 'success',
+                                    timer: 1400,
+                                    showConfirmButton: false
+                                });
+                            }
+                        } else {
+                            if (typeof swal === 'function') {
+                                swal({
+                                    title: 'Gagal',
+                                    text: (res && res.message) ? res.message : 'Gagal memperbarui data kendaraan.',
+                                    type: 'error',
+                                    confirmButtonColor: '#0b2d52'
+                                });
+                            }
+                        }
+                    },
+                    error: function() {
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: 'Error',
+                                text: 'Terjadi kesalahan koneksi ke server.',
+                                type: 'error',
+                                confirmButtonColor: '#0b2d52'
+                            });
+                        }
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html(origHtml);
+                    }
+                });
+            });
         }
 
-        function buildVehicleCardMedia(v) {
+        function buildVehicleCardMedia(v, idx) {
             var thumbBarang = v.img_barang
                 ? '<div class="al-thumb-item"><img src="' + esc(v.img_barang) + '" alt="Kendaraan" /><span class="al-thumb-tag">Unit</span></div>'
                 : '<div class="al-thumb-item"><i class="fa fa-car"></i><span class="al-thumb-tag">Unit</span></div>';
             var thumbStnk = v.img_stnk
                 ? '<div class="al-thumb-item"><img src="' + esc(v.img_stnk) + '" alt="STNK" /><span class="al-thumb-tag">STNK</span></div>'
                 : '<div class="al-thumb-item"><i class="fa fa-id-card-o"></i><span class="al-thumb-tag">STNK</span></div>';
+            var isLabeled = v.raw && parseInt(v.raw.status_label, 10) === 1;
+            var labelBtn = '<button type="button" class="al-label-toggle-btn js-card-label-btn ' + (isLabeled ? 'is-labeled' : '') + '" data-idx="' + idx + '">'
+                + '<i class="fa ' + (isLabeled ? 'fa-check-circle' : 'fa-tag') + '"></i> '
+                + (isLabeled ? 'Sudah Label' : 'Label Barang')
+                + '</button>';
 
             return '<div class="al-veh-thumbs">'
                 + thumbBarang
                 + thumbStnk
                 + '<div class="al-media-pills">'
+                    + labelBtn
                     + '<span class="al-mpill ' + (v.img_barang ? 'ok' : '') + '"><i class="fa ' + (v.img_barang ? 'fa-check' : 'fa-camera') + '"></i> Foto</span>'
                     + '<span class="al-mpill ' + (v.img_stnk ? 'ok' : '') + '"><i class="fa ' + (v.img_stnk ? 'fa-check' : 'fa-camera') + '"></i> STNK</span>'
                     + '<span class="al-mpill ' + (v.img_bpkb ? 'ok' : '') + '"><i class="fa ' + (v.img_bpkb ? 'fa-check' : 'fa-camera') + '"></i> BPKB</span>'
                     + '<span class="al-mpill ' + (v.img_qr ? 'ok' : '') + '"><i class="fa fa-qrcode"></i> QR</span>'
                 + '</div>'
             + '</div>';
+        }
+
+        function buildBastPill(status) {
+            var st = status || 'belum';
+            var labelMap = {
+                aktif: 'BAST: Aktif',
+                draft: 'BAST: Draft',
+                selesai: 'BAST: Selesai',
+                belum: 'BAST: Belum'
+            };
+            return '<span class="bast-badge ' + esc(st) + ' al-bast-pill">' + (labelMap[st] || 'BAST: Belum') + '</span>';
+        }
+
+        function updateCardBastPill(idx, status) {
+            if (idx < 0 || !itemCache[idx]) return;
+            itemCache[idx].bast_status = status || 'belum';
+            var $card = $('#alFeed .al-card[data-idx="' + idx + '"]');
+            if ($card.length) {
+                $card.find('.al-bast-pill-wrap').html(buildBastPill(status));
+            }
         }
 
         function fetchAset(reset) {
@@ -1592,9 +2433,12 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                                 + '<span><i class="fa fa-user-o"></i> <span class="al-holder-text">' + esc(v.pegawai_nama) + '</span></span>'
                                 + '<span class="al-room-tag"><i class="fa fa-building-o"></i> <span class="al-room-text">' + esc(v.ruangan_nama) + '</span></span>'
                             + '</div>'
-                            + (isKendaraan ? '<div class="al-veh-media-wrap">' + buildVehicleCardMedia(v) + '</div>' : '')
+                            + (isKendaraan ? '<div class="al-veh-media-wrap">' + buildVehicleCardMedia(v, cacheIdx) + '</div>' : '')
                             + '<div class="al-card-foot">'
-                                + '<span class="al-price">' + esc(v.nilai_fmt) + '</span>'
+                                + '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
+                                    + '<span class="al-price">' + esc(v.nilai_fmt) + '</span>'
+                                    + '<span class="al-bast-pill-wrap">' + buildBastPill(v.bast_status) + '</span>'
+                                + '</div>'
                                 + '<span class="al-detail-hint">Detail <i class="fa fa-angle-right"></i></span>'
                             + '</div>'
                             + '</article>';
@@ -1622,6 +2466,316 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             });
         }
 
+        var activeBast = null;
+        var activeBastDocType = '';
+
+        function renderBastPanel(item, active, history) {
+            activeBast = active || null;
+            $('#bastCreateForm, #bastReturnForm').hide();
+
+            // Sinkronkan badge BAST pada kartu daftar
+            var derivedStatus = active ? active.status : ((history && history.length > 0) ? 'selesai' : 'belum');
+            if (activeItemIdx >= 0) {
+                updateCardBastPill(activeItemIdx, derivedStatus);
+            }
+
+            var $badge = $('#bsBastStatusBadge');
+            var $body  = $('#bsBastBody');
+            var $hist  = $('#bsBastHistory');
+
+            if (active) {
+                $badge.show()
+                    .removeClass('draft aktif selesai')
+                    .addClass(active.status)
+                    .text(active.status === 'aktif' ? 'Aktif' : 'Draft');
+
+                var btnSerah = active.url_bast_penyerahan
+                    ? '<a href="' + esc(active.url_bast_penyerahan) + '" target="_blank" class="bs-doc-btn view"><i class="fa fa-eye"></i> Lihat</a>'
+                      + '<button type="button" class="bs-doc-btn upload js-bast-doc-up" data-doc="bast_penyerahan"><i class="fa fa-upload"></i> Ganti</button>'
+                    : '<button type="button" class="bs-doc-btn upload js-bast-doc-up" data-doc="bast_penyerahan"><i class="fa fa-upload"></i> Upload</button>';
+
+                var btnPakta = active.url_pakta_integritas
+                    ? '<a href="' + esc(active.url_pakta_integritas) + '" target="_blank" class="bs-doc-btn view"><i class="fa fa-eye"></i> Lihat</a>'
+                      + '<button type="button" class="bs-doc-btn upload js-bast-doc-up" data-doc="pakta_integritas"><i class="fa fa-upload"></i> Ganti</button>'
+                    : '<button type="button" class="bs-doc-btn upload js-bast-doc-up" data-doc="pakta_integritas"><i class="fa fa-upload"></i> Upload</button>';
+
+                var cetakBastUrl   = '<?= site_url('mobile/cetakBast/') ?>' + active.id_bast;
+                var cetakPaktaUrl  = '<?= site_url('mobile/cetakPakta/') ?>' + active.id_bast;
+                var cetakKembUrl   = '<?= site_url('mobile/cetakBastKembali/') ?>' + active.id_bast;
+
+                $body.html(
+                    '<div class="bs-bast-meta">'
+                        + '<div><strong>No. BAST:</strong> ' + esc(active.nomor_bast) + '</div>'
+                        + (active.nomor_pakta ? '<div><strong>No. Pakta:</strong> ' + esc(active.nomor_pakta) + '</div>' : '')
+                        + '<div><strong>Pemegang:</strong> ' + esc(active.pegawai_nama) + ' · <strong>Tgl:</strong> ' + esc(active.tanggal_serah) + '</div>'
+                    + '</div>'
+                    + '<div style="display:flex; gap:6px; margin-bottom:10px;">'
+                        + '<a href="' + cetakBastUrl + '" target="_blank" class="bs-doc-btn view" style="padding:8px 6px; background:#ede9fe; color:#5b21b6;"><i class="fa fa-file-pdf-o"></i> Cetak BAST</a>'
+                        + '<a href="' + cetakPaktaUrl + '" target="_blank" class="bs-doc-btn view" style="padding:8px 6px; background:#ede9fe; color:#5b21b6;"><i class="fa fa-file-pdf-o"></i> Cetak Pakta</a>'
+                        + '<a href="' + cetakKembUrl + '" target="_blank" class="bs-doc-btn view" style="padding:8px 6px; background:#fef3c7; color:#b45309;"><i class="fa fa-file-pdf-o"></i> Form Kembali</a>'
+                    + '</div>'
+                    + '<div class="bs-bast-docs">'
+                        + '<div class="bs-doc-card"><span class="bs-doc-name">BAST Penyerahan</span><div class="bs-doc-actions">' + btnSerah + '</div></div>'
+                        + '<div class="bs-doc-card"><span class="bs-doc-name">Pakta Integritas</span><div class="bs-doc-actions">' + btnPakta + '</div></div>'
+                    + '</div>'
+                    + '<button type="button" id="btnOpenBastReturn" class="bs-bast-return-btn">'
+                        + '<i class="fa fa-undo"></i> Pengembalian Barang (Selesaikan BAST)'
+                    + '</button>'
+                );
+            } else if (item && item.pegawai_id && String(item.pegawai_id) !== '0') {
+                $badge.hide();
+                $body.html(
+                    '<div class="bs-bast-meta">Pemegang aset saat ini: <strong>' + esc(item.pegawai_nama) + '</strong>. '
+                    + ((history && history.length > 0) ? 'BAST sebelumnya sudah selesai. Silakan buat BAST baru.' : 'Buat dokumen BAST &amp; Pakta Integritas untuk serah terima resmi.')
+                    + '</div>'
+                    + '<button type="button" id="btnOpenBastCreate" class="bs-bast-primary-btn">'
+                        + '<i class="fa fa-plus-circle"></i> Buat BAST &amp; Pakta Integritas Baru'
+                    + '</button>'
+                );
+            } else {
+                $badge.hide();
+                $body.html(
+                    '<div class="bs-bast-meta">'
+                    + ((history && history.length > 0)
+                        ? 'BAST sebelumnya sudah <strong>Selesai</strong> (barang telah dikembalikan). Pilih pemegang baru untuk membuat BAST &amp; Pakta Integritas baru.'
+                        : 'Isi <strong>Pemegang Aset</strong> terlebih dahulu untuk membuat BAST &amp; Pakta Integritas.')
+                    + '</div>'
+                    + '<button type="button" id="btnPickHolderForBast" class="bs-bast-primary-btn" style="background:#0b2d52;">'
+                        + '<i class="fa fa-user-plus"></i> Pilih Pemegang Aset Baru'
+                    + '</button>'
+                );
+            }
+
+            var $histToggle = $('#btnToggleBastHistory');
+            if (history && history.length > 0) {
+                $histToggle.show().find('span').text('Riwayat (' + history.length + ')');
+                var hHtml = '<div id="bsBastHistoryList" style="display:none;">';
+                for (var i = 0; i < history.length; i++) {
+                    var h = history[i];
+                    var urutan = history.length - i;
+                    hHtml += '<div class="bs-bast-hist-item">'
+                        + '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:3px;">'
+                            + '<strong>#' + urutan + ' · ' + esc(h.pegawai_nama) + '</strong>'
+                            + '<span class="bast-badge selesai">Selesai</span>'
+                        + '</div>'
+                        + '<div style="font-size:11px; color:#475569;">No. BAST: <strong>' + esc(h.nomor_bast) + '</strong></div>'
+                        + '<div style="font-size:10.5px; color:#64748b;">Serah: ' + esc(h.tanggal_serah) + ' &rarr; Kembali: ' + esc(h.tanggal_kembali || '-') + (h.kondisi_kembali ? ' · Kondisi: ' + esc(h.kondisi_kembali) : '') + '</div>'
+                        + '<div class="bs-bast-hist-links">'
+                            + '<a href="<?= site_url('mobile/cetakBast/') ?>' + h.id_bast + '" target="_blank" style="background:#ede9fe; color:#5b21b6;"><i class="fa fa-file-pdf-o"></i> PDF BAST</a>'
+                            + '<a href="<?= site_url('mobile/cetakPakta/') ?>' + h.id_bast + '" target="_blank" style="background:#ede9fe; color:#5b21b6;"><i class="fa fa-file-pdf-o"></i> PDF Pakta</a>'
+                            + '<a href="<?= site_url('mobile/cetakBastKembali/') ?>' + h.id_bast + '" target="_blank" style="background:#fef3c7; color:#b45309;"><i class="fa fa-file-pdf-o"></i> PDF Kembali</a>'
+                            + (h.url_bast_penyerahan ? '<a href="' + esc(h.url_bast_penyerahan) + '" target="_blank"><i class="fa fa-file-o"></i> Scan BAST</a>' : '')
+                            + (h.url_pakta_integritas ? '<a href="' + esc(h.url_pakta_integritas) + '" target="_blank"><i class="fa fa-shield"></i> Scan Pakta</a>' : '')
+                            + (h.url_bast_pengembalian ? '<a href="' + esc(h.url_bast_pengembalian) + '" target="_blank" style="background:#dcfce7; color:#15803d;"><i class="fa fa-check"></i> Scan Pengembalian</a>' : '')
+                        + '</div>'
+                    + '</div>';
+                }
+                hHtml += '</div>';
+                $hist.html(hHtml).show();
+            } else {
+                $histToggle.hide();
+                $hist.hide().empty();
+            }
+        }
+
+        function loadAsetBast(item) {
+            if (!item) return;
+            $('#bsBastBody').html('<i class="fa fa-spinner fa-spin"></i> Memuat data BAST...');
+            $('#bsBastHistory').hide();
+            var payload = { aset_id: item.id };
+            payload[csrfName] = csrfHash;
+
+            $.ajax({
+                url: '<?= site_url('mobile/getAsetBast/' . $jenis) ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: payload,
+                success: function(res) {
+                    if (res && res.success) {
+                        renderBastPanel(item, res.active, res.history);
+                    } else {
+                        renderBastPanel(item, null, []);
+                    }
+                },
+                error: function() {
+                    renderBastPanel(item, null, []);
+                }
+            });
+        }
+
+        $('#bsBastBody').on('click', '#btnOpenBastCreate', function() {
+            $('#bastCreateForm').toggle();
+        });
+
+        $('#bsBastBody').on('click', '#btnPickHolderForBast', function() {
+            $('#bsRoomPickerPanel').hide();
+            $('#bsPickerPanel').show();
+            $('#bsPegSearch').val('').focus();
+            loadPegawaiOptions('');
+            var sheet = document.querySelector('#asetDetailSheet .bs-sheet');
+            if (sheet) sheet.scrollTop = 0;
+        });
+
+        $('#btnToggleBastHistory').on('click', function() {
+            var $list = $('#bsBastHistoryList');
+            var count = $list.find('.bs-bast-hist-item').length;
+            if ($list.is(':visible')) {
+                $list.slideUp(180);
+                $(this).find('span').text('Riwayat (' + count + ')');
+            } else {
+                $list.slideDown(180);
+                $(this).find('span').text('Tutup Riwayat');
+            }
+        });
+
+        $('#btnCancelBastCreate').on('click', function() {
+            $('#bastCreateForm').hide();
+        });
+
+        $('#bastCreateForm').on('submit', function(e) {
+            e.preventDefault();
+            var item = itemCache[activeItemIdx];
+            if (!item) return;
+
+            var $btn = $('#btnSaveBastCreate');
+            var orig = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
+
+            var data = $(this).serialize()
+                + '&aset_id=' + encodeURIComponent(item.id)
+                + '&' + encodeURIComponent(csrfName) + '=' + encodeURIComponent(csrfHash);
+
+            $.ajax({
+                url: '<?= site_url('mobile/createBast/' . $jenis) ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: data,
+                success: function(res) {
+                    if (res && res.success) {
+                        $('#bastCreateForm')[0].reset();
+                        loadAsetBast(item);
+                        if (typeof swal === 'function') {
+                            swal({ title: 'Berhasil!', text: res.message, type: 'success', timer: 1400, showConfirmButton: false });
+                        }
+                    } else if (typeof swal === 'function') {
+                        swal({ title: 'Gagal', text: (res && res.message) ? res.message : 'Gagal membuat BAST.', type: 'error', confirmButtonColor: '#0b2d52' });
+                    }
+                },
+                error: function() {
+                    if (typeof swal === 'function') {
+                        swal({ title: 'Error', text: 'Terjadi kesalahan koneksi.', type: 'error', confirmButtonColor: '#0b2d52' });
+                    }
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(orig);
+                }
+            });
+        });
+
+        $('#bsBastBody').on('click', '.js-bast-doc-up', function() {
+            activeBastDocType = $(this).data('doc');
+            $('#bastDocUploadInput').val('').trigger('click');
+        });
+
+        $('#bastDocUploadInput').on('change', function() {
+            var file = this.files && this.files[0];
+            var item = itemCache[activeItemIdx];
+            if (!file || !activeBast || !activeBastDocType) return;
+
+            var fd = new FormData();
+            fd.append('id_bast', activeBast.id_bast);
+            fd.append('doc_type', activeBastDocType);
+            fd.append('doc_file', file);
+            fd.append(csrfName, csrfHash);
+
+            $.ajax({
+                url: '<?= site_url('mobile/uploadBastDoc') ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: fd,
+                processData: false,
+                contentType: false,
+                success: function(res) {
+                    if (res && res.success) {
+                        loadAsetBast(item);
+                        if (typeof swal === 'function') {
+                            swal({ title: 'Dokumen Diunggah!', text: res.message, type: 'success', timer: 1300, showConfirmButton: false });
+                        }
+                    } else if (typeof swal === 'function') {
+                        swal({ title: 'Gagal Upload', text: (res && res.message) ? res.message : 'Gagal mengunggah dokumen.', type: 'error', confirmButtonColor: '#0b2d52' });
+                    }
+                },
+                error: function() {
+                    if (typeof swal === 'function') {
+                        swal({ title: 'Error', text: 'Gagal mengunggah dokumen ke server.', type: 'error', confirmButtonColor: '#0b2d52' });
+                    }
+                }
+            });
+        });
+
+        $('#bsBastBody').on('click', '#btnOpenBastReturn', function() {
+            $('#bastReturnForm').toggle();
+        });
+
+        $('#btnCancelBastReturn').on('click', function() {
+            $('#bastReturnForm').hide();
+        });
+
+        $('#bastReturnForm').on('submit', function(e) {
+            e.preventDefault();
+            var item = itemCache[activeItemIdx];
+            if (!item || !activeBast) return;
+
+            var fileInput = document.getElementById('br_file');
+            if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+                if (typeof swal === 'function') {
+                    swal({ title: 'Dokumen Wajib', text: 'Wajib unggah BAST Pengembalian dari pemegang barang ke pengurus barang.', type: 'warning', confirmButtonColor: '#0b2d52' });
+                }
+                return;
+            }
+
+            var $btn = $('#btnSaveBastReturn');
+            var orig = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Memproses...');
+
+            var fd = new FormData(this);
+            fd.append('id_bast', activeBast.id_bast);
+            fd.append(csrfName, csrfHash);
+
+            $.ajax({
+                url: '<?= site_url('mobile/completeBastReturn') ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: fd,
+                processData: false,
+                contentType: false,
+                success: function(res) {
+                    if (res && res.success) {
+                        $('#bastReturnForm')[0].reset();
+                        // Pemegang aset dikosongkan setelah barang dikembalikan
+                        item.pegawai_id = 0;
+                        item.pegawai_nama = 'Belum ditetapkan';
+                        $('#bsHolderName').text('Belum ditetapkan');
+                        $('#alFeed .al-card[data-idx="' + activeItemIdx + '"] .al-holder-text').text('Belum ditetapkan');
+                        loadAsetBast(item);
+                        if (typeof swal === 'function') {
+                            swal({ title: 'BAST Selesai!', text: res.message, type: 'success', timer: 1600, showConfirmButton: false });
+                        }
+                    } else if (typeof swal === 'function') {
+                        swal({ title: 'Gagal', text: (res && res.message) ? res.message : 'Gagal menyelesaikan BAST.', type: 'error', confirmButtonColor: '#0b2d52' });
+                    }
+                },
+                error: function() {
+                    if (typeof swal === 'function') {
+                        swal({ title: 'Error', text: 'Terjadi kesalahan saat memproses pengembalian.', type: 'error', confirmButtonColor: '#0b2d52' });
+                    }
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(orig);
+                }
+            });
+        });
+
         fetchAset(true);
 
         $('#alFeed').on('click', '.al-card', function() {
@@ -1639,7 +2793,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             clearTimeout(searchTimer);
             searchTimer = setTimeout(function() {
                 searchQuery = val;
-                fetchAset(true);
+        fetchAset(true);
             }, 350);
         });
 
@@ -1647,7 +2801,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             $('#alSearch').val('');
             $(this).hide();
             searchQuery = '';
-            fetchAset(true);
+        fetchAset(true);
         });
     })(jQuery);
 </script>

@@ -144,6 +144,28 @@ $user_phone = isset($user_info->phone) && $user_info->phone !== '' ? $user_info-
 </div>
 
 <div class="menu-group">
+    <a href="<?= site_url('mobile/pegawai') ?>" class="menu-row">
+        <div class="menu-row-left">
+            <div class="mr-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa fa-users"></i></div>
+            <div>
+                <div class="mr-title">Data Pegawai</div>
+                <div class="mr-sub">Tambah, ubah &amp; nonaktifkan pegawai</div>
+            </div>
+        </div>
+        <i class="fa fa-angle-right"></i>
+    </a>
+
+    <a href="<?= site_url('mobile/bast') ?>" class="menu-row">
+        <div class="menu-row-left">
+            <div class="mr-icon" style="background:#f5f3ff; color:#7c3aed;"><i class="fa fa-file-text-o"></i></div>
+            <div>
+                <div class="mr-title">BAST &amp; Pakta Integritas</div>
+                <div class="mr-sub">Data serah terima aktif &amp; arsip pengembalian</div>
+            </div>
+        </div>
+        <i class="fa fa-angle-right"></i>
+    </a>
+
     <a href="<?= site_url('mobile/aset_list/alat_kedokteran') ?>" class="menu-row">
         <div class="menu-row-left">
             <div class="mr-icon" style="background:#eff6ff; color:#2563eb;"><i class="fa fa-medkit"></i></div>
@@ -217,6 +239,17 @@ $user_phone = isset($user_info->phone) && $user_info->phone !== '' ? $user_info-
 </div>
 
 <div class="menu-group">
+    <a href="<?= site_url('mobile/lokasi') ?>" class="menu-row">
+        <div class="menu-row-left">
+            <div class="mr-icon" style="background:#f0fdfa; color:#0d9488;"><i class="fa fa-map-marker"></i></div>
+            <div>
+                <div class="mr-title">Lokasi &amp; Pejabat OPD</div>
+                <div class="mr-sub">Ubah Kepala, Bendahara &amp; Pengurus Barang</div>
+            </div>
+        </div>
+        <i class="fa fa-angle-right"></i>
+    </a>
+
     <a href="javascript:;" class="menu-row" data-pwa-install data-pwa-always="1" data-pwa-display="flex" style="display:none;">
         <div class="menu-row-left">
             <div class="mr-icon" style="background:#fef3c7; color:#d97706;"><i class="fa fa-download"></i></div>
