@@ -177,12 +177,12 @@ $user_phone = isset($user_info->phone) && $user_info->phone !== '' ? $user_info-
         <i class="fa fa-angle-right"></i>
     </a>
 
-    <a href="<?= site_url('CekBarang') ?>" class="menu-row">
+    <a href="<?= site_url('mobile/scan') ?>" class="menu-row">
         <div class="menu-row-left">
             <div class="mr-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa fa-qrcode"></i></div>
             <div>
                 <div class="mr-title">Cek Barang / Scan QR</div>
-                <div class="mr-sub">Verifikasi aset di lapangan</div>
+                <div class="mr-sub">Scan kamera otomatis untuk verifikasi aset</div>
             </div>
         </div>
         <i class="fa fa-angle-right"></i>

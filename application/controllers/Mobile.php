@@ -2334,6 +2334,138 @@ class Mobile extends MY_Controller
     }
 
     /**
+     * Tab 3 (Tengah): Halaman Auto-Scan QR Code Aset Mobile
+     */
+    public function scan()
+    {
+        $this->_render_mobile('mobile/v_scan', array(), 'scan', 'Scan QR Aset · E-BMD Mobile');
+    }
+
+    /**
+     * Cari data barang lintas seluruh tabel KIB A-E berdasarkan kode hasil scan QR
+     */
+    public function findAsetByCode()
+    {
+        $rawCode = trim((string) $this->input->post('code'));
+        if ($rawCode === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Kode QR kosong.',
+            )));
+            return;
+        }
+
+        // Bersihkan jika QR berisi URL atau ekstensi .png
+        $cleanCode = $rawCode;
+        if (strpos($cleanCode, '/') !== false) {
+            $parts = explode('/', rtrim($cleanCode, '/'));
+            $cleanCode = trim((string) end($parts));
+        }
+        $cleanNoExt = preg_replace('/\.png$/i', '', $cleanCode);
+
+        $registry = $this->_get_aset_registry();
+        $found = null;
+
+        foreach ($registry as $jenis => $cfg) {
+            $table    = $cfg['table'];
+            $pk       = $cfg['pk'];
+            $code_col = $cfg['code_col'];
+
+            $hasQrCol = $this->db->field_exists('qrcode', $table);
+            $conds = array(
+                "a.{$code_col} = " . $this->db->escape($cleanNoExt),
+                "a.{$pk} = " . $this->db->escape($cleanNoExt),
+            );
+            if ($cleanCode !== $cleanNoExt) {
+                $conds[] = "a.{$code_col} = " . $this->db->escape($cleanCode);
+            }
+            if ($hasQrCol) {
+                $conds[] = "a.qrcode = " . $this->db->escape($cleanNoExt . '.png');
+                $conds[] = "a.qrcode = " . $this->db->escape($cleanCode);
+            }
+
+            $q = "SELECT a.*, p.nama_pegawai AS _pegawai_nama, r.nama_ruangan AS _ruangan_nama "
+               . "FROM {$table} a "
+               . "LEFT JOIN pegawai p ON p.id_pegawai = a.pegawai_id "
+               . "LEFT JOIN master_ruangan r ON r.id_master_ruangan = a.ruangan_id "
+               . "WHERE (" . implode(' OR ', $conds) . ") LIMIT 1";
+
+            $row = $this->db->query($q)->row();
+            if ($row) {
+                $name_col = $cfg['name_col'];
+                $sub_col  = $cfg['sub_col'];
+                $aid_str  = isset($row->$pk) ? (string) $row->$pk : '';
+                $nilai    = isset($row->nilai_perolehan) ? (float) $row->nilai_perolehan : 0;
+
+                $details = array();
+                foreach ($cfg['details'] as $col => $label) {
+                    $val = isset($row->$col) && trim((string) $row->$col) !== '' ? (string) $row->$col : '-';
+                    $details[] = array('label' => $label, 'value' => $val);
+                }
+
+                // Cek status BAST jika tabel bast_aset tersedia
+                $bast_status = 'belum';
+                if ($aid_str !== '' && $this->db->table_exists('bast_aset')) {
+                    $br = $this->db->query(
+                        "SELECT status FROM bast_aset WHERE jenis_aset = " . $this->db->escape($jenis)
+                        . " AND aset_id = " . $this->db->escape($aid_str)
+                        . " ORDER BY FIELD(status, 'aktif', 'draft', 'selesai'), id_bast DESC LIMIT 1"
+                    )->row();
+                    if ($br) $bast_status = (string) $br->status;
+                }
+
+                // Cek foto barang (khususnya kendaraan / alat lainnya)
+                $img_barang = '';
+                $img_stnk   = '';
+                if (!empty($row->gambar_barang_img)) {
+                    $folder = $table . '_gambar_barang/';
+                    if (is_file(FCPATH . 'uploads/' . $folder . $row->gambar_barang_img)) {
+                        $img_barang = base_url('uploads/' . $folder . $row->gambar_barang_img);
+                    }
+                }
+                if ($jenis === 'kendaraan' && !empty($row->gambar_stnk_img)) {
+                    if (is_file(FCPATH . 'uploads/data_alat_angkutan_gambar_barang/' . $row->gambar_stnk_img)) {
+                        $img_stnk = base_url('uploads/data_alat_angkutan_gambar_barang/' . $row->gambar_stnk_img);
+                    }
+                }
+
+                $found = array(
+                    'jenis'        => $jenis,
+                    'kib'          => $cfg['kib'],
+                    'kategori'     => $cfg['title'],
+                    'id'           => $aid_str,
+                    'code'         => isset($row->$code_col) && $row->$code_col !== '' ? (string) $row->$code_col : $aid_str,
+                    'name'         => isset($row->$name_col) && $row->$name_col !== '' ? (string) $row->$name_col : 'Tanpa Nama',
+                    'subtitle'     => isset($row->$sub_col) && trim((string) $row->$sub_col) !== '' ? (string) $row->$sub_col : '-',
+                    'tahun'        => isset($row->tahun_perolehan) && $row->tahun_perolehan !== '' ? (string) $row->tahun_perolehan : '-',
+                    'nilai_fmt'    => 'Rp ' . number_format($nilai, 0, ',', '.'),
+                    'pegawai_nama' => !empty($row->_pegawai_nama) ? (string) $row->_pegawai_nama : 'Belum ditetapkan',
+                    'ruangan_nama' => !empty($row->_ruangan_nama) ? (string) $row->_ruangan_nama : 'Belum ditetapkan',
+                    'status_label' => isset($row->status_label) ? (int) $row->status_label : -1,
+                    'bast_status'  => $bast_status,
+                    'img_barang'   => $img_barang,
+                    'img_stnk'     => $img_stnk,
+                    'details'      => $details,
+                    'aset_url'     => site_url('mobile/aset_list/' . $jenis),
+                );
+                break;
+            }
+        }
+
+        if ($found) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => true,
+                'item'    => $found,
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Aset dengan kode "' . $cleanNoExt . '" tidak ditemukan pada database KIB.',
+            )));
+        }
+    }
+
+    /**
      * Tab 5: Menu & Profil Mobile
      */
     public function menu()

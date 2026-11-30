@@ -342,7 +342,7 @@
                 <i class="fa fa-cubes"></i>
                 <span>Aset</span>
             </a>
-            <a href="<?= site_url('CekBarang') ?>" class="nav-item nav-center">
+            <a href="<?= site_url('mobile/scan') ?>" class="nav-item nav-center <?= $active_tab === 'scan' ? 'active' : '' ?>">
                 <div class="nav-center-fab">
                     <i class="fa fa-qrcode"></i>
                 </div>
