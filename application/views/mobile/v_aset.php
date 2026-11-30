@@ -1,6 +1,7 @@
 <?php
-$kib = isset($kib) ? $kib : array('val_a'=>0,'val_b'=>0,'val_c'=>0,'val_d'=>0,'val_e'=>0,'total'=>0,'pct_a'=>0,'pct_b'=>0,'pct_c'=>0,'pct_d'=>0,'pct_e'=>0);
-function fmt_rp_aset($num) {
+$kib = isset($kib) ? $kib : array('val_a' => 0, 'val_b' => 0, 'val_c' => 0, 'val_d' => 0, 'val_e' => 0, 'total' => 0, 'pct_a' => 0, 'pct_b' => 0, 'pct_c' => 0, 'pct_d' => 0, 'pct_e' => 0);
+function fmt_rp_aset($num)
+{
     return 'Rp ' . number_format((float) $num, 0, ',', '.');
 }
 ?>

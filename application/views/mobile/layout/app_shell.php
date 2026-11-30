@@ -9,6 +9,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="shortcut icon" href="<?= base_url('favicon.ico') ?>" />
+    <link rel="manifest" href="<?= base_url('manifest.json') ?>" />
+    <link rel="apple-touch-icon" href="<?= base_url('assets/pwa/icon-192.png') ?>" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -301,6 +303,9 @@
                 </div>
             </div>
             <div class="topbar-actions">
+                <button type="button" data-pwa-install data-pwa-display="flex" class="topbar-icon-btn" title="Install Aplikasi" aria-label="Install Aplikasi" style="display:none; background:rgba(251,191,36,0.22); border-color:rgba(251,191,36,0.45); color:#fde68a; cursor:pointer;">
+                    <i class="fa fa-download"></i>
+                </button>
                 <a href="<?= site_url('mobile/stnk') ?>" class="topbar-icon-btn" title="Notifikasi STNK" aria-label="Perpanjangan STNK">
                     <i class="fa fa-bell-o"></i>
                 </a>
@@ -312,6 +317,18 @@
 
         <!-- PAGE CONTENT -->
         <main class="app-content">
+            <div data-pwa-install-wrap data-pwa-display="flex" style="display:none; align-items:center; justify-content:space-between; gap:10px; background:linear-gradient(135deg,#0b2d52,#0284c7); color:#fff; border-radius:14px; padding:10px 14px; margin-bottom:14px; box-shadow:0 6px 16px rgba(2,132,199,0.22);">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <img src="<?= base_url('assets/pwa/icon-192.png') ?>" alt="E-BMD" style="width:34px; height:34px; border-radius:9px; flex-shrink:0;" />
+                    <div style="min-width:0;">
+                        <div style="font-size:12.5px; font-weight:800;">Install E-BMD di HP</div>
+                        <div style="font-size:10.5px; color:#e0f2fe;">Akses lebih cepat seperti aplikasi</div>
+                    </div>
+                </div>
+                <button type="button" data-pwa-install style="border:none; background:#ffffff; color:#0b2d52; font-family:inherit; font-size:12px; font-weight:800; padding:7px 12px; border-radius:10px; cursor:pointer; flex-shrink:0;">
+                    Install
+                </button>
+            </div>
             <?php $this->load->view($content_view); ?>
         </main>
 
@@ -341,5 +358,7 @@
             </a>
         </nav>
     </div>
+    <script>window.EBMD_SW_URL = '<?= base_url('sw.js') ?>';</script>
+    <script src="<?= base_url('assets/pwa/pwa-install.js') ?>" type="text/javascript"></script>
 </body>
 </html>

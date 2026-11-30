@@ -7,6 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Sistem Informasi Manajemen Barang Milik Daerah - Setda Inventori" />
     <link rel="shortcut icon" href="<?php echo base_url('favicon.ico') ?>" />
+    <link rel="manifest" href="<?php echo base_url('manifest.json') ?>" />
+    <link rel="apple-touch-icon" href="<?php echo base_url('assets/pwa/icon-192.png') ?>" />
+    <meta name="theme-color" content="#07162b" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -664,9 +667,14 @@
                         <img src="<?php echo base_url('assets/pages/img/logoqe.png') ?>" alt="Logo Setda Inventori" />
                     </div>
                 </div>
-                <div class="brand-pill">
-                    <span class="pulse-dot"></span>
-                    E-BMD · Sistem Aktif
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button type="button" data-pwa-install data-pwa-display="inline-flex" style="display:none; align-items:center; gap:7px; padding:7px 14px; border-radius:999px; background:rgba(251,191,36,0.18); border:1px solid rgba(251,191,36,0.45); color:#fde68a; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;">
+                        <i class="fa fa-download"></i> Install App
+                    </button>
+                    <div class="brand-pill">
+                        <span class="pulse-dot"></span>
+                        E-BMD · Sistem Aktif
+                    </div>
                 </div>
             </div>
 
@@ -1014,5 +1022,7 @@
             });
         })(jQuery);
     </script>
+    <script>window.EBMD_SW_URL = '<?php echo base_url('sw.js') ?>';</script>
+    <script src="<?php echo base_url('assets/pwa/pwa-install.js') ?>" type="text/javascript"></script>
 </body>
 </html>

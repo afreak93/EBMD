@@ -206,6 +206,17 @@ $user_phone = isset($user_info->phone) && $user_info->phone !== '' ? $user_info-
 </div>
 
 <div class="menu-group">
+    <a href="javascript:;" class="menu-row" data-pwa-install data-pwa-always="1" data-pwa-display="flex" style="display:none;">
+        <div class="menu-row-left">
+            <div class="mr-icon" style="background:#fef3c7; color:#d97706;"><i class="fa fa-download"></i></div>
+            <div>
+                <div class="mr-title">Install Aplikasi E-BMD</div>
+                <div class="mr-sub">Pasang ke layar utama HP (PWA)</div>
+            </div>
+        </div>
+        <i class="fa fa-angle-right"></i>
+    </a>
+
     <a href="<?= site_url('UbahKataSandi') ?>" class="menu-row">
         <div class="menu-row-left">
             <div class="mr-icon"><i class="fa fa-lock"></i></div>

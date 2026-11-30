@@ -11,6 +11,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Login Mobile Sistem Informasi Barang Milik Daerah - Setda Inventori" />
     <link rel="shortcut icon" href="<?php echo base_url('favicon.ico') ?>" />
+    <link rel="manifest" href="<?php echo base_url('manifest.json') ?>" />
+    <link rel="apple-touch-icon" href="<?php echo base_url('assets/pwa/icon-192.png') ?>" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -718,6 +720,11 @@
                     <span>Masuk</span>
                     <i class="fa fa-arrow-right"></i>
                 </button>
+
+                <button type="button" data-pwa-install data-pwa-always="1" data-pwa-display="flex" style="display:none; width:100%; height:46px; margin-top:12px; border:1.5px solid #cbd5e1; border-radius:14px; background:#f8fafc; color:#0b2d52; font-family:inherit; font-size:13.5px; font-weight:700; align-items:center; justify-content:center; gap:8px; cursor:pointer;">
+                    <i class="fa fa-download"></i>
+                    <span>Install Aplikasi E-BMD</span>
+                </button>
             </div>
             <?= form_close(); ?>
 
@@ -842,6 +849,8 @@
             });
         })(jQuery);
     </script>
+    <script>window.EBMD_SW_URL = '<?php echo base_url('sw.js') ?>';</script>
+    <script src="<?php echo base_url('assets/pwa/pwa-install.js') ?>" type="text/javascript"></script>
 </body>
 
 </html>
