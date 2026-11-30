@@ -514,18 +514,25 @@ class Mobile extends MY_Controller
                 $likes[] = "LOWER(COALESCE(a.{$col}, '')) LIKE '%{$kw}%'";
             }
             $likes[] = "LOWER(COALESCE(p.nama_pegawai, '')) LIKE '%{$kw}%'";
+            $likes[] = "LOWER(COALESCE(r.nama_ruangan, '')) LIKE '%{$kw}%'";
             $where[] = '(' . implode(' OR ', $likes) . ')';
         }
 
         $where_sql = count($where) > 0 ? (' WHERE ' . implode(' AND ', $where)) : '';
 
-        $count_row = $this->db->query("SELECT COUNT(*) AS cnt FROM {$cfg['table']} a LEFT JOIN pegawai p ON p.id_pegawai = a.pegawai_id{$where_sql}")->row();
+        $count_row = $this->db->query(
+            "SELECT COUNT(*) AS cnt FROM {$cfg['table']} a "
+            . "LEFT JOIN pegawai p ON p.id_pegawai = a.pegawai_id "
+            . "LEFT JOIN master_ruangan r ON r.id_master_ruangan = a.ruangan_id"
+            . "{$where_sql}"
+        )->row();
         $total     = $count_row ? (int) $count_row->cnt : 0;
 
         $rows = $this->db->query(
-            "SELECT a.*, p.nama_pegawai AS _pegawai_nama, p.nip AS _pegawai_nip "
+            "SELECT a.*, p.nama_pegawai AS _pegawai_nama, p.nip AS _pegawai_nip, r.nama_ruangan AS _ruangan_nama "
             . "FROM {$cfg['table']} a "
-            . "LEFT JOIN pegawai p ON p.id_pegawai = a.pegawai_id"
+            . "LEFT JOIN pegawai p ON p.id_pegawai = a.pegawai_id "
+            . "LEFT JOIN master_ruangan r ON r.id_master_ruangan = a.ruangan_id"
             . "{$where_sql} "
             . "ORDER BY CAST(COALESCE(a.tahun_perolehan, 0) AS UNSIGNED) DESC, a.{$cfg['pk']} DESC "
             . "LIMIT {$start}, {$length}"
@@ -543,8 +550,9 @@ class Mobile extends MY_Controller
                 $details[] = array('label' => $label, 'value' => $val);
             }
 
-            $nilai = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
+            $nilai    = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
             $peg_nama = isset($r->_pegawai_nama) && trim((string) $r->_pegawai_nama) !== '' ? trim((string) $r->_pegawai_nama) : '';
+            $ruang_nm = isset($r->_ruangan_nama) && trim((string) $r->_ruangan_nama) !== '' ? trim((string) $r->_ruangan_nama) : '';
             $items[] = array(
                 'id'           => isset($r->{$cfg['pk']}) ? $r->{$cfg['pk']} : '',
                 'code'         => isset($r->$code_col) && $r->$code_col !== '' ? (string) $r->$code_col : '-',
@@ -557,6 +565,8 @@ class Mobile extends MY_Controller
                 'coords_url'   => isset($r->url_kordinat) && trim((string) $r->url_kordinat) !== '' ? trim((string) $r->url_kordinat) : '',
                 'pegawai_id'   => isset($r->pegawai_id) ? (int) $r->pegawai_id : 0,
                 'pegawai_nama' => $peg_nama !== '' ? $peg_nama : 'Belum ditetapkan',
+                'ruangan_id'   => isset($r->ruangan_id) ? (int) $r->ruangan_id : 0,
+                'ruangan_nama' => $ruang_nm !== '' ? $ruang_nm : 'Belum ditetapkan',
                 'details'      => $details,
             );
         }
@@ -653,6 +663,102 @@ class Mobile extends MY_Controller
             $this->output->set_content_type('application/json')->set_output(json_encode(array(
                 'success' => false,
                 'message' => 'Gagal menyimpan perubahan pemegang aset.',
+            )));
+        }
+    }
+
+    /**
+     * Cari daftar ruangan untuk pilihan ubah ruang aset di mobile
+     */
+    public function getRuanganList()
+    {
+        $q         = trim((string) $this->input->post('q'));
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+        $where     = array();
+
+        if ($wilayahId != '1') {
+            $where[] = 'master_lokasi_id = ' . $this->db->escape($wilayahId);
+        }
+
+        if ($q !== '') {
+            $kw = $this->db->escape_like_str(strtolower($q));
+            $where[] = "(LOWER(COALESCE(nama_ruangan, '')) LIKE '%{$kw}%' OR LOWER(COALESCE(keterangan, '')) LIKE '%{$kw}%')";
+        }
+
+        $where_sql = count($where) > 0 ? (' WHERE ' . implode(' AND ', $where)) : '';
+
+        $rows = $this->db->query(
+            "SELECT id_master_ruangan, nama_ruangan, keterangan FROM master_ruangan{$where_sql} ORDER BY nama_ruangan ASC LIMIT 60"
+        )->result();
+
+        $list = array();
+        foreach ($rows as $r) {
+            $list[] = array(
+                'id'         => (int) $r->id_master_ruangan,
+                'nama'       => (string) ($r->nama_ruangan ?? ''),
+                'keterangan' => (string) ($r->keterangan ?? ''),
+            );
+        }
+
+        $this->output->set_content_type('application/json')->set_output(json_encode(array(
+            'success' => true,
+            'items'   => $list,
+        )));
+    }
+
+    /**
+     * Update ruangan (ruangan_id) pada tabel aset KIB (mis. data_komputer, data_tanah, dll.)
+     */
+    public function updateAsetRuangan($jenis = '')
+    {
+        $registry = $this->_get_aset_registry();
+        if (!isset($registry[$jenis])) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Jenis aset tidak valid.',
+            )));
+            return;
+        }
+
+        $cfg        = $registry[$jenis];
+        $id         = (int) $this->input->post('id');
+        $ruangan_id = (int) $this->input->post('ruangan_id');
+        $wilayahId  = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id <= 0 || $ruangan_id <= 0) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Pilih ruangan terlebih dahulu.',
+            )));
+            return;
+        }
+
+        $ruang = $this->db->query("SELECT id_master_ruangan, nama_ruangan FROM master_ruangan WHERE id_master_ruangan = " . $ruangan_id)->row();
+        if (!$ruang) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Data ruangan tidak ditemukan.',
+            )));
+            return;
+        }
+
+        $this->db->where($cfg['pk'], $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $ok = $this->db->update($cfg['table'], array('ruangan_id' => $ruangan_id));
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'      => true,
+                'message'      => 'Ruangan aset berhasil diperbarui.',
+                'ruangan_id'   => (int) $ruang->id_master_ruangan,
+                'ruangan_nama' => (string) $ruang->nama_ruangan,
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan perubahan ruangan aset.',
             )));
         }
     }

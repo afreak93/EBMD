@@ -566,8 +566,33 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         color: #1d4ed8;
         font-weight: 600;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 5px;
+        gap: 10px;
+    }
+
+    .al-room-tag {
+        color: #059669;
+    }
+
+    .bs-room-box {
+        margin: 0 0 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+    }
+
+    .bs-room-box .bs-holder-lbl {
+        color: #047857;
+    }
+
+    .bs-room-box .bs-edit-holder-btn {
+        background: #047857;
+    }
+
+    .bs-room-box .bs-picker-panel {
+        border-top-color: #6ee7b7;
     }
 
     @keyframes bsSlideUp {
@@ -673,6 +698,30 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             </div>
         </div>
 
+        <!-- RUANGAN ASET + EDIT -->
+        <div class="bs-room-box">
+            <div class="bs-holder-top">
+                <div>
+                    <div class="bs-holder-lbl"><i class="fa fa-building-o"></i> Ruangan</div>
+                    <div id="bsRoomName" class="bs-holder-name">-</div>
+                </div>
+                <button type="button" id="btnToggleRoomEdit" class="bs-edit-holder-btn">
+                    <i class="fa fa-pencil"></i> Ubah
+                </button>
+            </div>
+
+            <div id="bsRoomPickerPanel" class="bs-picker-panel">
+                <input type="text" id="bsRoomSearch" class="bs-picker-search" placeholder="Cari nama ruangan..." />
+                <div id="bsRoomList" class="bs-picker-list"></div>
+                <div class="bs-picker-actions">
+                    <button type="button" id="btnCancelRoom" class="bs-btn-cancel">Batal</button>
+                    <button type="button" id="btnSaveRoom" class="bs-btn-save" disabled>
+                        <i class="fa fa-check"></i> Simpan Ruang
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <div id="bsRows" class="bs-rows"></div>
 
         <a id="bsMapBtn" href="#" target="_blank" class="bs-map-btn">
@@ -696,6 +745,8 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         var activeItemIdx = -1;
         var selectedPegawaiId = 0;
         var pegSearchTimer = null;
+        var selectedRuanganId = 0;
+        var roomSearchTimer = null;
 
         function esc(str) {
             return $('<div>').text(str == null ? '' : String(str)).html();
@@ -744,13 +795,17 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
 
             activeItemIdx = idx;
             selectedPegawaiId = item.pegawai_id || 0;
+            selectedRuanganId = item.ruangan_id || 0;
 
             $('#bsCode').text(item.code || '-');
             $('#bsTitle').text(item.name || '-');
             $('#bsPrice').text(item.nilai_fmt || 'Rp 0');
             $('#bsHolderName').text(item.pegawai_nama || 'Belum ditetapkan');
+            $('#bsRoomName').text(item.ruangan_nama || 'Belum ditetapkan');
             $('#bsPickerPanel').hide();
+            $('#bsRoomPickerPanel').hide();
             $('#btnSaveHolder').prop('disabled', selectedPegawaiId <= 0);
+            $('#btnSaveRoom').prop('disabled', selectedRuanganId <= 0);
 
             var rowsHtml = '';
             var details = item.details || [];
@@ -774,6 +829,7 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
         function closeDetail() {
             $('#asetDetailSheet').removeClass('open');
             $('#bsPickerPanel').hide();
+            $('#bsRoomPickerPanel').hide();
         }
 
         $('#bsClose').on('click', closeDetail);
@@ -874,6 +930,136 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
             });
         });
 
+        function loadRuanganOptions(q) {
+            $('#bsRoomList').html('<div style="padding:12px; text-align:center; font-size:12px; color:#64748b;"><i class="fa fa-spinner fa-spin"></i> Memuat daftar ruangan...</div>');
+            var payload = { q: q || '' };
+            payload[csrfName] = csrfHash;
+
+            $.ajax({
+                url: '<?= site_url('mobile/getRuanganList') ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: payload,
+                success: function(res) {
+                    var list = (res && res.items) ? res.items : [];
+                    if (list.length === 0) {
+                        $('#bsRoomList').html('<div style="padding:12px; text-align:center; font-size:12px; color:#64748b;">Ruangan tidak ditemukan.</div>');
+                        return;
+                    }
+                    var html = '';
+                    for (var i = 0; i < list.length; i++) {
+                        var r = list[i];
+                        var isSel = (r.id === selectedRuanganId);
+                        html += '<div class="bs-peg-item' + (isSel ? ' selected' : '') + '" data-room-id="' + r.id + '">'
+                            + '<div>'
+                                + '<div class="bs-peg-name">' + esc(r.nama) + '</div>'
+                                + (r.keterangan ? '<div class="bs-peg-sub">' + esc(r.keterangan) + '</div>' : '')
+                            + '</div>'
+                            + (isSel ? '<i class="fa fa-check-circle" style="color:#059669;"></i>' : '')
+                            + '</div>';
+                    }
+                    $('#bsRoomList').html(html);
+                },
+                error: function() {
+                    $('#bsRoomList').html('<div style="padding:12px; text-align:center; font-size:12px; color:#dc2626;">Gagal memuat daftar ruangan.</div>');
+                }
+            });
+        }
+
+        $('#btnToggleRoomEdit').on('click', function() {
+            var $panel = $('#bsRoomPickerPanel');
+            if ($panel.is(':visible')) {
+                $panel.hide();
+            } else {
+                $('#bsPickerPanel').hide();
+                $panel.show();
+                $('#bsRoomSearch').val('');
+                loadRuanganOptions('');
+            }
+        });
+
+        $('#btnCancelRoom').on('click', function() {
+            $('#bsRoomPickerPanel').hide();
+        });
+
+        $('#bsRoomSearch').on('input', function() {
+            var q = $(this).val().trim();
+            clearTimeout(roomSearchTimer);
+            roomSearchTimer = setTimeout(function() {
+                loadRuanganOptions(q);
+            }, 300);
+        });
+
+        $('#bsRoomList').on('click', '.bs-peg-item', function() {
+            selectedRuanganId = parseInt($(this).data('room-id'), 10) || 0;
+            $('#bsRoomList .bs-peg-item').removeClass('selected').find('.fa-check-circle').remove();
+            $(this).addClass('selected').append('<i class="fa fa-check-circle" style="color:#059669;"></i>');
+            $('#btnSaveRoom').prop('disabled', selectedRuanganId <= 0);
+        });
+
+        $('#btnSaveRoom').on('click', function() {
+            var item = itemCache[activeItemIdx];
+            if (!item || selectedRuanganId <= 0) return;
+
+            var $btn = $(this);
+            var orig = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
+
+            var payload = {
+                id: item.id,
+                ruangan_id: selectedRuanganId
+            };
+            payload[csrfName] = csrfHash;
+
+            $.ajax({
+                url: '<?= site_url('mobile/updateAsetRuangan/' . $jenis) ?>',
+                type: 'POST',
+                dataType: 'json',
+                data: payload,
+                success: function(res) {
+                    if (res && res.success) {
+                        item.ruangan_id = res.ruangan_id;
+                        item.ruangan_nama = res.ruangan_nama;
+                        $('#bsRoomName').text(res.ruangan_nama);
+                        $('#alFeed .al-card[data-idx="' + activeItemIdx + '"] .al-room-text').text(res.ruangan_nama);
+                        $('#bsRoomPickerPanel').hide();
+
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: 'Berhasil!',
+                                text: res.message || 'Ruangan aset berhasil diperbarui.',
+                                type: 'success',
+                                timer: 1400,
+                                showConfirmButton: false
+                            });
+                        }
+                    } else {
+                        if (typeof swal === 'function') {
+                            swal({
+                                title: 'Gagal',
+                                text: (res && res.message) ? res.message : 'Gagal memperbarui ruangan aset.',
+                                type: 'error',
+                                confirmButtonColor: '#0b2d52'
+                            });
+                        }
+                    }
+                },
+                error: function() {
+                    if (typeof swal === 'function') {
+                        swal({
+                            title: 'Error',
+                            text: 'Terjadi kesalahan koneksi ke server.',
+                            type: 'error',
+                            confirmButtonColor: '#0b2d52'
+                        });
+                    }
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(orig);
+                }
+            });
+        });
+
         function fetchAset(reset) {
             if (reset) {
                 start = 0;
@@ -930,7 +1116,10 @@ $total_nilai = isset($total_nilai) ? (float) $total_nilai : 0;
                             + '</div>'
                             + '<div class="al-name">' + esc(v.name) + '</div>'
                             + '<div class="al-sub"><i class="fa fa-info-circle"></i> ' + esc(v.subtitle) + '</div>'
-                            + '<div class="al-holder-line"><i class="fa fa-user-o"></i> <span class="al-holder-text">' + esc(v.pegawai_nama) + '</span></div>'
+                            + '<div class="al-holder-line">'
+                                + '<span><i class="fa fa-user-o"></i> <span class="al-holder-text">' + esc(v.pegawai_nama) + '</span></span>'
+                                + '<span class="al-room-tag"><i class="fa fa-building-o"></i> <span class="al-room-text">' + esc(v.ruangan_nama) + '</span></span>'
+                            + '</div>'
                             + '<div class="al-card-foot">'
                                 + '<span class="al-price">' + esc(v.nilai_fmt) + '</span>'
                                 + '<span class="al-detail-hint">Detail <i class="fa fa-angle-right"></i></span>'
