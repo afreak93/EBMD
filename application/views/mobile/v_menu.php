@@ -177,12 +177,12 @@ $user_phone = isset($user_info->phone) && $user_info->phone !== '' ? $user_info-
         <i class="fa fa-angle-right"></i>
     </a>
 
-    <a href="<?= site_url('DataKir') ?>" class="menu-row">
+    <a href="<?= site_url('mobile/kir') ?>" class="menu-row">
         <div class="menu-row-left">
             <div class="mr-icon" style="background:#f5f3ff; color:#7c3aed;"><i class="fa fa-list-alt"></i></div>
             <div>
                 <div class="mr-title">Kartu Inventaris Ruangan (KIR)</div>
-                <div class="mr-sub">Daftar inventaris ruangan</div>
+                <div class="mr-sub">Daftar ruangan &amp; barang inventarisnya</div>
             </div>
         </div>
         <i class="fa fa-angle-right"></i>

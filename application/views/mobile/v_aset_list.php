@@ -8,9 +8,157 @@ $labeled_nilai    = isset($labeled_nilai) ? (float) $labeled_nilai : 0;
 $pct_label_items  = isset($pct_label_items) ? (float) $pct_label_items : 0;
 $pct_label_nilai  = isset($pct_label_nilai) ? (float) $pct_label_nilai : 0;
 $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
+$is_tanah         = (isset($jenis) && $jenis === 'tanah');
+$mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
 ?>
 
+<?php if ($is_tanah): ?>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<?php endif; ?>
+
 <style>
+<?php if ($is_tanah): ?>
+    .tanah-all-bar {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .tanah-all-btn {
+        background: #ffffff;
+        color: #065f46;
+        border: none;
+        border-radius: 11px;
+        padding: 8px 12px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        flex-shrink: 0;
+    }
+    .bs-tanah-map-box {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 16px;
+        padding: 12px;
+        margin-bottom: 14px;
+    }
+    .bs-tanah-map-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .bs-tanah-map-title {
+        font-size: 12px;
+        font-weight: 800;
+        color: #065f46;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .tanah-map-canvas {
+        width: 100%;
+        height: 220px;
+        border-radius: 12px;
+        border: 1px solid #a7f3d0;
+        overflow: hidden;
+        z-index: 1;
+        background: #e2e8f0;
+    }
+    .tanah-map-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .tanah-mini-btn {
+        flex: 1;
+        min-width: 96px;
+        border: 1px solid #86efac;
+        background: #ffffff;
+        color: #065f46;
+        border-radius: 9px;
+        padding: 7px 8px;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        text-decoration: none;
+    }
+    .tanah-mini-btn.gmaps {
+        background: #ecfdf5;
+        border-color: #34d399;
+        color: #047857;
+    }
+    .tanah-coord-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 9px;
+    }
+    .tanah-field-lbl {
+        display: block;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 3px;
+    }
+    .tanah-input {
+        width: 100%;
+        height: 38px;
+        padding: 0 10px;
+        border-radius: 9px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        font-family: inherit;
+        font-size: 12.5px;
+        color: #0f172a;
+        outline: none;
+    }
+    .tanah-input:focus {
+        border-color: #059669;
+    }
+    .tanah-save-btn {
+        width: 100%;
+        height: 40px;
+        margin-top: 9px;
+        border: none;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #047857, #10b981);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .tanah-all-canvas {
+        width: 100%;
+        height: 60vh;
+        border-radius: 14px;
+        border: 1px solid #cbd5e1;
+        overflow: hidden;
+        z-index: 1;
+        background: #e2e8f0;
+    }
+<?php endif; ?>
     .al-back-row {
         display: flex;
         align-items: center;
@@ -1189,6 +1337,16 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
         </div>
     </div>
     <?php endif; ?>
+    <?php if ($is_tanah): ?>
+    <div class="tanah-all-bar">
+        <div style="font-size:11.5px; color:#d1fae5; font-weight:600;">
+            <i class="fa fa-map-marker"></i> Terpetakan: <strong id="hdrMappedCount" style="color:#ffffff;"><?= $mapped_count ?></strong> / <?= $total_items ?> bidang
+        </div>
+        <button type="button" id="btnOpenAllTanahMap" class="tanah-all-btn">
+            <i class="fa fa-map"></i> Peta Semua Tanah
+        </button>
+    </div>
+    <?php endif; ?>
 </section>
 
 <!-- SEARCH -->
@@ -1240,6 +1398,46 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             <span>Nilai Perolehan</span>
             <strong id="bsPrice">Rp 0</strong>
         </div>
+
+        <?php if ($is_tanah): ?>
+        <!-- PETA & KOORDINAT LOKASI DATA TANAH -->
+        <div class="bs-tanah-map-box">
+            <div class="bs-tanah-map-head">
+                <span class="bs-tanah-map-title"><i class="fa fa-map-marker"></i> Peta &amp; Koordinat Tanah</span>
+                <span id="tanahMapStatusBadge" style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:99px; background:#e2e8f0; color:#475569;">Belum Dipetakan</span>
+            </div>
+            <div id="tanahDetailMap" class="tanah-map-canvas"></div>
+            <div style="font-size:11px; color:#047857; margin-top:6px;">
+                <i class="fa fa-hand-pointer-o"></i> Ketuk peta atau geser pin merah untuk menentukan titik lokasi tanah.
+            </div>
+            <div class="tanah-map-actions">
+                <button type="button" id="btnTanahGps" class="tanah-mini-btn"><i class="fa fa-crosshairs"></i> GPS Saya</button>
+                <button type="button" id="btnTanahLayerToggle" class="tanah-mini-btn"><i class="fa fa-map-o"></i> Peta Jalan</button>
+                <a id="btnTanahOpenGmaps" href="#" target="_blank" class="tanah-mini-btn gmaps" style="display:none;"><i class="fa fa-external-link"></i> Google Maps</a>
+            </div>
+            <div style="margin-top:9px;">
+                <label class="tanah-field-lbl" for="tanahPasteLink">Tempel Link Google Maps / Koordinat (Opsional)</label>
+                <input type="text" id="tanahPasteLink" class="tanah-input" placeholder="Contoh: -7.0083, 113.8606 atau URL Google Maps" />
+            </div>
+            <div class="tanah-coord-grid">
+                <div>
+                    <label class="tanah-field-lbl" for="tanahLatInput">Latitude *</label>
+                    <input type="text" id="tanahLatInput" class="tanah-input" placeholder="-7.008300" />
+                </div>
+                <div>
+                    <label class="tanah-field-lbl" for="tanahLngInput">Longitude *</label>
+                    <input type="text" id="tanahLngInput" class="tanah-input" placeholder="113.860600" />
+                </div>
+            </div>
+            <div style="margin-top:8px;">
+                <label class="tanah-field-lbl" for="tanahLetakInput">Letak / Alamat Tanah</label>
+                <input type="text" id="tanahLetakInput" class="tanah-input" placeholder="Alamat / desa / kecamatan" />
+            </div>
+            <button type="button" id="btnSaveTanahMap" class="tanah-save-btn">
+                <i class="fa fa-save"></i> Simpan Titik Peta Tanah
+            </button>
+        </div>
+        <?php endif; ?>
 
         <?php if ($is_kib_b): ?>
         <!-- FOTO ASET (+ STNK & BPKB KHUSUS KENDARAAN) + AMBIL FOTO -->
@@ -1447,6 +1645,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             </div>
         </div>
 
+        <?php if (!$is_tanah): ?>
         <!-- RUANGAN ASET + EDIT -->
         <div class="bs-room-box">
             <div class="bs-holder-top">
@@ -1470,6 +1669,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                 </div>
             </div>
         </div>
+        <?php endif; ?>
 
         <!-- BAST BARANG & PAKTA INTEGRITAS -->
         <div id="bsBastBox" class="bs-bast-box">
@@ -1566,6 +1766,27 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
     </div>
 </div>
 
+<?php if ($is_tanah): ?>
+<!-- MODAL PETA SEMUA DATA TANAH -->
+<div id="allTanahMapSheet" class="bs-backdrop" role="dialog" aria-modal="true">
+    <div class="bs-sheet" style="max-height:92vh;">
+        <div class="bs-handle"></div>
+        <div class="bs-header">
+            <div>
+                <span class="al-code" style="display:inline-block; margin-bottom:4px; background:#ecfdf5; color:#047857;">KIB A · PETA SEBARAN</span>
+                <h3>Peta Lokasi Data Tanah</h3>
+            </div>
+            <button type="button" id="allMapClose" class="bs-close" aria-label="Tutup">&times;</button>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <span id="allTanahMapInfo" style="font-size:12px; color:#475569; font-weight:600;">Memuat titik peta...</span>
+            <button type="button" id="btnAllTanahLayerToggle" class="tanah-mini-btn" style="flex:0 0 auto; padding:6px 10px;"><i class="fa fa-map-o"></i> Peta Jalan</button>
+        </div>
+        <div id="tanahAllMap" class="tanah-all-canvas"></div>
+    </div>
+</div>
+<?php endif; ?>
+
 <script>
     (function($) {
         var csrfName = '<?= $this->security->get_csrf_token_name() ?>';
@@ -1581,10 +1802,12 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
         var activeItemIdx = -1;
         var selectedPegawaiId = '';
         var pegSearchTimer = null;
-        var selectedRuanganId = 0;
+        var selectedRuanganId = '';
         var roomSearchTimer = null;
         var isKendaraan = <?= $jenis === 'kendaraan' ? 'true' : 'false' ?>;
         var isKibB = <?= $is_kib_b ? 'true' : 'false' ?>;
+        var isTanah = <?= $is_tanah ? 'true' : 'false' ?>;
+        var hdrMappedCount = <?= $mapped_count ?>;
         var asetIcon = '<?= htmlspecialchars($cfg['icon'], ENT_QUOTES, 'UTF-8') ?>';
         var pendingOpenId = <?= json_encode(trim((string) $this->input->get('open_id'))) ?>;
         var activeUploadField = '';
@@ -1624,7 +1847,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             if (url) {
                 $('#bsQrThumb').attr('href', url).attr('target', '_blank')
                     .html('<img src="' + url + '" alt="QR Code" />');
-                $('#bsQrStatus').text('Siap · Ketuk gambar untuk perbesar');
+                $('#bsQrStatus').text('Siap Â· Ketuk gambar untuk perbesar');
                 $('#btnGenQr span').text('Perbarui QR');
             } else {
                 $('#bsQrThumb').attr('href', 'javascript:;').removeAttr('target')
@@ -1658,7 +1881,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                     for (var i = 0; i < list.length; i++) {
                         var p = list[i];
                         var isSel = (String(p.id) === String(selectedPegawaiId));
-                        var sub = [p.nip, p.jabatan].filter(Boolean).join(' · ');
+                        var sub = [p.nip, p.jabatan].filter(Boolean).join(' Â· ');
                         html += '<div class="bs-peg-item' + (isSel ? ' selected' : '') + '" data-peg-id="' + esc(p.id) + '">'
                             + '<div>'
                                 + '<div class="bs-peg-name">' + esc(p.nama) + '</div>'
@@ -1681,7 +1904,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
 
             activeItemIdx = idx;
             selectedPegawaiId = item.pegawai_id ? String(item.pegawai_id) : '';
-            selectedRuanganId = item.ruangan_id || 0;
+            selectedRuanganId = item.ruangan_id ? String(item.ruangan_id) : '';
 
             $('#bsCode').text(item.code || '-');
             $('#bsTitle').text(item.name || '-');
@@ -1691,7 +1914,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             $('#bsPickerPanel').hide();
             $('#bsRoomPickerPanel').hide();
             $('#btnSaveHolder').prop('disabled', !selectedPegawaiId || selectedPegawaiId === '0');
-            $('#btnSaveRoom').prop('disabled', selectedRuanganId <= 0);
+            $('#btnSaveRoom').prop('disabled', !selectedRuanganId || selectedRuanganId === '0');
 
             if (isKibB) {
                 renderPhotoSlot($('#bsPrevBarang'), item.img_barang, asetIcon);
@@ -1715,13 +1938,25 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             }
             $('#bsRows').html(rowsHtml);
 
-            if (item.coords_url) {
+            if (isTanah) {
+                if (item.lat != null && item.lng != null) {
+                    var gmUrl = 'https://www.google.com/maps?q=' + encodeURIComponent(item.lat + ',' + item.lng);
+                    $('#bsMapBtn').attr('href', gmUrl).css('display', 'flex');
+                } else if (item.coords_url && /^https?:\/\//i.test(item.coords_url)) {
+                    $('#bsMapBtn').attr('href', item.coords_url).css('display', 'flex');
+                } else {
+                    $('#bsMapBtn').hide();
+                }
+            } else if (item.coords_url) {
                 $('#bsMapBtn').attr('href', item.coords_url).css('display', 'flex');
             } else {
                 $('#bsMapBtn').hide();
             }
 
             $('#asetDetailSheet').addClass('open');
+            if (isTanah) {
+                initTanahDetailMap(item);
+            }
             loadAsetBast(item);
         }
 
@@ -1849,8 +2084,8 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                     var html = '';
                     for (var i = 0; i < list.length; i++) {
                         var r = list[i];
-                        var isSel = (r.id === selectedRuanganId);
-                        html += '<div class="bs-peg-item' + (isSel ? ' selected' : '') + '" data-room-id="' + r.id + '">'
+                        var isSel = (String(r.id) === String(selectedRuanganId));
+                        html += '<div class="bs-peg-item' + (isSel ? ' selected' : '') + '" data-room-id="' + esc(r.id) + '">'
                             + '<div>'
                                 + '<div class="bs-peg-name">' + esc(r.nama) + '</div>'
                                 + (r.keterangan ? '<div class="bs-peg-sub">' + esc(r.keterangan) + '</div>' : '')
@@ -1891,15 +2126,15 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
         });
 
         $('#bsRoomList').on('click', '.bs-peg-item', function() {
-            selectedRuanganId = parseInt($(this).data('room-id'), 10) || 0;
+            selectedRuanganId = String($(this).attr('data-room-id') || '').trim();
             $('#bsRoomList .bs-peg-item').removeClass('selected').find('.fa-check-circle').remove();
             $(this).addClass('selected').append('<i class="fa fa-check-circle" style="color:#059669;"></i>');
-            $('#btnSaveRoom').prop('disabled', selectedRuanganId <= 0);
+            $('#btnSaveRoom').prop('disabled', !selectedRuanganId || selectedRuanganId === '0');
         });
 
         $('#btnSaveRoom').on('click', function() {
             var item = itemCache[activeItemIdx];
-            if (!item || selectedRuanganId <= 0) return;
+            if (!item || !selectedRuanganId || selectedRuanganId === '0') return;
 
             var $btn = $(this);
             var orig = $btn.html();
@@ -2475,13 +2710,16 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                             + '<div class="al-sub"><i class="fa fa-info-circle"></i> ' + esc(v.subtitle) + '</div>'
                             + '<div class="al-holder-line">'
                                 + '<span><i class="fa fa-user-o"></i> <span class="al-holder-text">' + esc(v.pegawai_nama) + '</span></span>'
-                                + '<span class="al-room-tag"><i class="fa fa-building-o"></i> <span class="al-room-text">' + esc(v.ruangan_nama) + '</span></span>'
+                                + (!isTanah ? ('<span class="al-room-tag"><i class="fa fa-building-o"></i> <span class="al-room-text">' + esc(v.ruangan_nama) + '</span></span>') : '')
                             + '</div>'
                             + (isKibB ? '<div class="al-veh-media-wrap">' + buildVehicleCardMedia(v, cacheIdx) + '</div>' : '')
                             + '<div class="al-card-foot">'
                                 + '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
                                     + '<span class="al-price">' + esc(v.nilai_fmt) + '</span>'
                                     + '<span class="al-bast-pill-wrap">' + buildBastPill(v.bast_status) + '</span>'
+                                    + (isTanah ? ('<span class="al-tanah-map-pill" style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:99px; '
+                                        + ((v.lat != null && v.lng != null) ? 'background:#dcfce7; color:#15803d;"><i class="fa fa-map-marker"></i> Terpetakan' : 'background:#f1f5f9; color:#64748b;"><i class="fa fa-map-o"></i> Belum Dipetakan')
+                                        + '</span>') : '')
                                 + '</div>'
                                 + '<span class="al-detail-hint">Detail <i class="fa fa-angle-right"></i></span>'
                             + '</div>'
@@ -2563,7 +2801,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                     '<div class="bs-bast-meta">'
                         + '<div><strong>No. BAST:</strong> ' + esc(active.nomor_bast) + '</div>'
                         + (active.nomor_pakta ? '<div><strong>No. Pakta:</strong> ' + esc(active.nomor_pakta) + '</div>' : '')
-                        + '<div><strong>Pemegang:</strong> ' + esc(active.pegawai_nama) + ' · <strong>Tgl:</strong> ' + esc(active.tanggal_serah) + '</div>'
+                        + '<div><strong>Pemegang:</strong> ' + esc(active.pegawai_nama) + ' Â· <strong>Tgl:</strong> ' + esc(active.tanggal_serah) + '</div>'
                     + '</div>'
                     + '<div style="display:flex; gap:6px; margin-bottom:10px;">'
                         + '<a href="' + cetakBastUrl + '" target="_blank" class="bs-doc-btn view" style="padding:8px 6px; background:#ede9fe; color:#5b21b6;"><i class="fa fa-file-pdf-o"></i> Cetak BAST</a>'
@@ -2611,11 +2849,11 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
                     var urutan = history.length - i;
                     hHtml += '<div class="bs-bast-hist-item">'
                         + '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:3px;">'
-                            + '<strong>#' + urutan + ' · ' + esc(h.pegawai_nama) + '</strong>'
+                            + '<strong>#' + urutan + ' Â· ' + esc(h.pegawai_nama) + '</strong>'
                             + '<span class="bast-badge selesai">Selesai</span>'
                         + '</div>'
                         + '<div style="font-size:11px; color:#475569;">No. BAST: <strong>' + esc(h.nomor_bast) + '</strong></div>'
-                        + '<div style="font-size:10.5px; color:#64748b;">Serah: ' + esc(h.tanggal_serah) + ' &rarr; Kembali: ' + esc(h.tanggal_kembali || '-') + (h.kondisi_kembali ? ' · Kondisi: ' + esc(h.kondisi_kembali) : '') + '</div>'
+                        + '<div style="font-size:10.5px; color:#64748b;">Serah: ' + esc(h.tanggal_serah) + ' &rarr; Kembali: ' + esc(h.tanggal_kembali || '-') + (h.kondisi_kembali ? ' Â· Kondisi: ' + esc(h.kondisi_kembali) : '') + '</div>'
                         + '<div class="bs-bast-hist-links">'
                             + '<a href="<?= site_url('mobile/cetakBast/') ?>' + h.id_bast + '" target="_blank" style="background:#ede9fe; color:#5b21b6;"><i class="fa fa-file-pdf-o"></i> PDF BAST</a>'
                             + '<a href="<?= site_url('mobile/cetakPakta/') ?>' + h.id_bast + '" target="_blank" style="background:#ede9fe; color:#5b21b6;"><i class="fa fa-file-pdf-o"></i> PDF Pakta</a>'
@@ -2832,6 +3070,326 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             });
         });
 
+        // === PETA INTERAKTIF DATA TANAH (LEAFLET OSM + SATELIT) ===
+        var DEFAULT_LAT = -7.008300;
+        var DEFAULT_LNG = 113.860600;
+        var tanahMap = null;
+        var tanahMarker = null;
+        var tanahOsmLayer = null;
+        var tanahSatLayer = null;
+        var tanahIsSat = true;
+
+        var allTanahMap = null;
+        var allTanahMarkersLayer = null;
+        var allTanahOsmLayer = null;
+        var allTanahSatLayer = null;
+        var allTanahIsSat = true;
+
+        function parseLatLngText(raw) {
+            if (!raw) return null;
+            var m = String(raw).match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+            if (!m) return null;
+            var lat = parseFloat(m[1]);
+            var lng = parseFloat(m[2]);
+            if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+            return { lat: lat, lng: lng };
+        }
+
+        function setTanahMarkerPos(lat, lng, panTo) {
+            if (!tanahMap || typeof L === 'undefined') return;
+            var latFixed = parseFloat(lat).toFixed(6);
+            var lngFixed = parseFloat(lng).toFixed(6);
+            $('#tanahLatInput').val(latFixed);
+            $('#tanahLngInput').val(lngFixed);
+
+            var gmUrl = 'https://www.google.com/maps?q=' + encodeURIComponent(latFixed + ',' + lngFixed);
+            $('#btnTanahOpenGmaps').attr('href', gmUrl).css('display', 'inline-flex');
+
+            if (!tanahMarker) {
+                tanahMarker = L.marker([lat, lng], { draggable: true }).addTo(tanahMap);
+                tanahMarker.on('dragend', function(ev) {
+                    var pos = ev.target.getLatLng();
+                    setTanahMarkerPos(pos.lat, pos.lng, false);
+                });
+            } else {
+                tanahMarker.setLatLng([lat, lng]);
+            }
+            if (panTo) {
+                tanahMap.setView([lat, lng], Math.max(tanahMap.getZoom(), 16));
+            }
+        }
+
+        function initTanahDetailMap(item) {
+            if (!isTanah || typeof L === 'undefined') return;
+
+            var hasCoord = (item.lat != null && item.lng != null);
+            var initLat = hasCoord ? parseFloat(item.lat) : DEFAULT_LAT;
+            var initLng = hasCoord ? parseFloat(item.lng) : DEFAULT_LNG;
+
+            $('#tanahPasteLink').val('');
+            $('#tanahLetakInput').val(item.letak || '');
+
+            if (hasCoord) {
+                $('#tanahMapStatusBadge').text('Terpetakan').css({ background: '#dcfce7', color: '#15803d' });
+                $('#tanahLatInput').val(initLat.toFixed(6));
+                $('#tanahLngInput').val(initLng.toFixed(6));
+                $('#btnTanahOpenGmaps').attr('href', 'https://www.google.com/maps?q=' + encodeURIComponent(initLat.toFixed(6) + ',' + initLng.toFixed(6))).css('display', 'inline-flex');
+            } else {
+                $('#tanahMapStatusBadge').text('Belum Dipetakan').css({ background: '#e2e8f0', color: '#475569' });
+                $('#tanahLatInput').val('');
+                $('#tanahLngInput').val('');
+                $('#btnTanahOpenGmaps').hide();
+            }
+
+            if (!tanahMap) {
+                tanahOsmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 20,
+                    maxNativeZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                });
+                tanahSatLayer = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                    subdomains: ['0', '1', '2', '3'],
+                    maxZoom: 20,
+                    attribution: '&copy; Google Satellite'
+                });
+                tanahMap = L.map('tanahDetailMap', {
+                    center: [initLat, initLng],
+                    zoom: hasCoord ? 18 : 13,
+                    layers: [tanahSatLayer]
+                });
+                tanahIsSat = true;
+                $('#btnTanahLayerToggle').html('<i class="fa fa-map-o"></i> Peta Jalan');
+                tanahMap.on('click', function(ev) {
+                    setTanahMarkerPos(ev.latlng.lat, ev.latlng.lng, false);
+                });
+            } else {
+                tanahMap.setView([initLat, initLng], hasCoord ? 18 : 13);
+            }
+
+            if (hasCoord) {
+                setTanahMarkerPos(initLat, initLng, false);
+            } else if (tanahMarker) {
+                tanahMap.removeLayer(tanahMarker);
+                tanahMarker = null;
+            }
+
+            setTimeout(function() {
+                if (tanahMap) tanahMap.invalidateSize();
+            }, 220);
+        }
+
+        if (isTanah) {
+            $('#btnTanahLayerToggle').on('click', function() {
+                if (!tanahMap) return;
+                if (tanahIsSat) {
+                    tanahMap.removeLayer(tanahSatLayer);
+                    tanahOsmLayer.addTo(tanahMap);
+                    tanahIsSat = false;
+                    $(this).html('<i class="fa fa-globe"></i> Satelit');
+                } else {
+                    tanahMap.removeLayer(tanahOsmLayer);
+                    tanahSatLayer.addTo(tanahMap);
+                    tanahIsSat = true;
+                    $(this).html('<i class="fa fa-map-o"></i> Peta Jalan');
+                }
+            });
+
+            $('#btnTanahGps').on('click', function() {
+                if (!navigator.geolocation) {
+                    if (typeof swal === 'function') swal({ title: 'Tidak Didukung', text: 'Browser/perangkat tidak mendukung GPS.', type: 'warning' });
+                    return;
+                }
+                var $b = $(this);
+                var orig = $b.html();
+                $b.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> GPS...');
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    $b.prop('disabled', false).html(orig);
+                    setTanahMarkerPos(pos.coords.latitude, pos.coords.longitude, true);
+                }, function() {
+                    $b.prop('disabled', false).html(orig);
+                    if (typeof swal === 'function') swal({ title: 'Gagal GPS', text: 'Pastikan izin lokasi (GPS) aktif di perangkat Anda.', type: 'warning' });
+                }, { enableHighAccuracy: true, timeout: 10000 });
+            });
+
+            $('#tanahPasteLink').on('input paste', function() {
+                var el = this;
+                setTimeout(function() {
+                    var parsed = parseLatLngText($(el).val());
+                    if (parsed) {
+                        setTanahMarkerPos(parsed.lat, parsed.lng, true);
+                    }
+                }, 50);
+            });
+
+            $('#tanahLatInput, #tanahLngInput').on('change', function() {
+                var lat = parseFloat($('#tanahLatInput').val());
+                var lng = parseFloat($('#tanahLngInput').val());
+                if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                    setTanahMarkerPos(lat, lng, true);
+                }
+            });
+
+            $('#btnSaveTanahMap').on('click', function() {
+                var item = itemCache[activeItemIdx];
+                if (!item) return;
+
+                var lat = $.trim($('#tanahLatInput').val());
+                var lng = $.trim($('#tanahLngInput').val());
+                var letak = $.trim($('#tanahLetakInput').val());
+
+                if (!lat || !lng || isNaN(parseFloat(lat)) || isNaN(parseFloat(lng))) {
+                    if (typeof swal === 'function') {
+                        swal({ title: 'Titik Belum Dipilih', text: 'Ketuk peta, tekan GPS Saya, atau masukkan Latitude & Longitude terlebih dahulu.', type: 'warning', confirmButtonColor: '#059669' });
+                    }
+                    return;
+                }
+
+                var wasMapped = (item.lat != null && item.lng != null);
+                var $btn = $(this);
+                var orig = $btn.html();
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan...');
+
+                var payload = { id: item.id, latitude: lat, longitude: lng, letak: letak };
+                payload[csrfName] = csrfHash;
+
+                $.ajax({
+                    url: '<?= site_url('mobile/updateTanahLokasi') ?>',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: payload,
+                    success: function(res) {
+                        if (res && res.success) {
+                            item.lat = res.lat;
+                            item.lng = res.lng;
+                            item.coords_url = res.coords_url;
+                            if (res.letak) {
+                                item.letak = res.letak;
+                                item.subtitle = res.letak;
+                            }
+
+                            var gmUrl = 'https://www.google.com/maps?q=' + encodeURIComponent(res.lat + ',' + res.lng);
+                            $('#bsMapBtn').attr('href', gmUrl).css('display', 'flex');
+                            $('#btnTanahOpenGmaps').attr('href', gmUrl).css('display', 'inline-flex');
+                            $('#tanahMapStatusBadge').text('Terpetakan').css({ background: '#dcfce7', color: '#15803d' });
+
+                            var $card = $('#alFeed .al-card[data-idx="' + activeItemIdx + '"]');
+                            if ($card.length) {
+                                $card.find('.al-tanah-map-pill')
+                                    .css({ background: '#dcfce7', color: '#15803d' })
+                                    .html('<i class="fa fa-map-marker"></i> Terpetakan');
+                                if (res.letak) {
+                                    $card.find('.al-sub').html('<i class="fa fa-info-circle"></i> ' + esc(res.letak));
+                                }
+                            }
+
+                            if (!wasMapped) {
+                                hdrMappedCount += 1;
+                                $('#hdrMappedCount').text(hdrMappedCount);
+                            }
+
+                            if (typeof swal === 'function') {
+                                swal({ title: 'Tersimpan!', text: res.message, type: 'success', timer: 1400, showConfirmButton: false });
+                            }
+                        } else if (typeof swal === 'function') {
+                            swal({ title: 'Gagal', text: (res && res.message) ? res.message : 'Gagal menyimpan koordinat.', type: 'error', confirmButtonColor: '#059669' });
+                        }
+                    },
+                    error: function() {
+                        if (typeof swal === 'function') {
+                            swal({ title: 'Error', text: 'Terjadi kesalahan koneksi.', type: 'error', confirmButtonColor: '#059669' });
+                        }
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html(orig);
+                    }
+                });
+            });
+
+            // Modal Peta Semua Data Tanah
+            function openAllTanahMap() {
+                $('#allTanahMapSheet').addClass('open');
+                $('#allTanahMapInfo').text('Memuat titik lokasi tanah...');
+
+                if (!allTanahMap && typeof L !== 'undefined') {
+                    allTanahOsmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap' });
+                    allTanahSatLayer = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: '&copy; Google Satellite' });
+                    allTanahMap = L.map('tanahAllMap', { center: [DEFAULT_LAT, DEFAULT_LNG], zoom: 13, layers: [allTanahSatLayer] });
+                    allTanahIsSat = true;
+                    $('#btnAllTanahLayerToggle').html('<i class="fa fa-map-o"></i> Peta Jalan');
+                    allTanahMarkersLayer = L.layerGroup().addTo(allTanahMap);
+                }
+
+                setTimeout(function() {
+                    if (allTanahMap) allTanahMap.invalidateSize();
+                }, 220);
+
+                var payload = {};
+                payload[csrfName] = csrfHash;
+                $.ajax({
+                    url: '<?= site_url('mobile/getTanahMapPoints') ?>',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: payload,
+                    success: function(res) {
+                        var pts = (res && res.points) ? res.points : [];
+                        $('#allTanahMapInfo').text(pts.length + ' bidang tanah sudah memiliki titik peta');
+                        if (!allTanahMap || !allTanahMarkersLayer) return;
+
+                        allTanahMarkersLayer.clearLayers();
+                        if (pts.length === 0) {
+                            allTanahMap.setView([DEFAULT_LAT, DEFAULT_LNG], 11);
+                            return;
+                        }
+
+                        var bounds = [];
+                        for (var i = 0; i < pts.length; i++) {
+                            var p = pts[i];
+                            bounds.push([p.lat, p.lng]);
+                            var gm = 'https://www.google.com/maps?q=' + encodeURIComponent(p.lat + ',' + p.lng);
+                            var popupHtml = '<div style="font-size:12px; line-height:1.45; min-width:170px;">'
+                                + '<div style="font-weight:800; color:#065f46; margin-bottom:2px;">' + esc(p.name) + '</div>'
+                                + '<div style="color:#475569;">' + esc(p.letak) + '</div>'
+                                + '<div style="color:#334155; margin-top:3px;">Luas: <strong>' + esc(p.luas) + ' m&sup2;</strong> &middot; Thn ' + esc(p.tahun) + '</div>'
+                                + '<div style="font-weight:800; color:#0b2d52; margin-top:2px;">' + esc(p.nilai_fmt) + '</div>'
+                                + '<div style="margin-top:6px; display:flex; gap:6px;">'
+                                    + '<a href="' + gm + '" target="_blank" style="padding:4px 8px; border-radius:6px; background:#059669; color:#fff; text-decoration:none; font-weight:700; font-size:11px;">Google Maps</a>'
+                                + '</div>'
+                            + '</div>';
+                            L.marker([p.lat, p.lng]).bindPopup(popupHtml).addTo(allTanahMarkersLayer);
+                        }
+                        if (bounds.length === 1) {
+                            allTanahMap.setView(bounds[0], 16);
+                        } else {
+                            allTanahMap.fitBounds(bounds, { padding: [26, 26] });
+                        }
+                    },
+                    error: function() {
+                        $('#allTanahMapInfo').text('Gagal memuat titik peta.');
+                    }
+                });
+            }
+
+            $('#btnOpenAllTanahMap').on('click', openAllTanahMap);
+            $('#allMapClose').on('click', function() { $('#allTanahMapSheet').removeClass('open'); });
+            $('#allTanahMapSheet').on('click', function(e) {
+                if (e.target === this) $(this).removeClass('open');
+            });
+            $('#btnAllTanahLayerToggle').on('click', function() {
+                if (!allTanahMap) return;
+                if (allTanahIsSat) {
+                    allTanahMap.removeLayer(allTanahSatLayer);
+                    allTanahOsmLayer.addTo(allTanahMap);
+                    allTanahIsSat = false;
+                    $(this).html('<i class="fa fa-globe"></i> Satelit');
+                } else {
+                    allTanahMap.removeLayer(allTanahOsmLayer);
+                    allTanahSatLayer.addTo(allTanahMap);
+                    allTanahIsSat = true;
+                    $(this).html('<i class="fa fa-map-o"></i> Peta Jalan');
+                }
+            });
+        }
+
         fetchAset(true);
 
         $('#alFeed').on('click', '.al-card', function() {
@@ -2849,7 +3407,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             clearTimeout(searchTimer);
             searchTimer = setTimeout(function() {
                 searchQuery = val;
-        fetchAset(true);
+                fetchAset(true);
             }, 350);
         });
 
@@ -2857,7 +3415,7 @@ $is_kib_b         = (isset($cfg['kib']) && $cfg['kib'] === 'KIB B');
             $('#alSearch').val('');
             $(this).hide();
             searchQuery = '';
-        fetchAset(true);
+            fetchAset(true);
         });
     })(jQuery);
 </script>
