@@ -673,6 +673,12 @@ class Mobile extends MY_Controller
                 $item['lng']        = $parsedCoord ? $parsedCoord['lng'] : null;
                 $item['letak']      = isset($r->letak) ? trim((string) $r->letak) : '';
                 $item['luas_tanah'] = isset($r->luas_tanah) && $r->luas_tanah !== '' ? (string) $r->luas_tanah : '-';
+                $kml_f              = isset($r->kml_file) ? trim((string) $r->kml_file) : '';
+                $item['kml_file']   = $kml_f;
+                $item['kml_url']    = ($kml_f !== '' && is_file(FCPATH . 'uploads/data_tanah_kml/' . $kml_f))
+                    ? base_url('uploads/data_tanah_kml/' . $kml_f) : '';
+                $poly_raw           = isset($r->polygon_geojson) ? trim((string) $r->polygon_geojson) : '';
+                $item['polygon_geojson'] = ($poly_raw !== '') ? json_decode($poly_raw, true) : null;
             }
 
             if ($cfg['kib'] === 'KIB B') {
@@ -1020,36 +1026,45 @@ class Mobile extends MY_Controller
     }
 
     /**
-     * Ambil seluruh titik peta Data Tanah yang sudah memiliki koordinat valid
+     * Ambil seluruh titik & polygon peta Data Tanah yang sudah memiliki koordinat/KML valid
      */
     public function getTanahMapPoints()
     {
         $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
-        $where = array("url_kordinat IS NOT NULL", "TRIM(url_kordinat) != ''");
+        $hasPoly   = $this->db->field_exists('polygon_geojson', 'data_tanah');
+        $where     = array();
+        if ($hasPoly) {
+            $where[] = "((url_kordinat IS NOT NULL AND TRIM(url_kordinat) != '') OR (polygon_geojson IS NOT NULL AND TRIM(polygon_geojson) != ''))";
+        } else {
+            $where[] = "(url_kordinat IS NOT NULL AND TRIM(url_kordinat) != '')";
+        }
         if ($wilayahId != '1') {
             $where[] = 'kode_lokasi = ' . $this->db->escape($wilayahId);
         }
 
+        $selectPoly = $hasPoly ? ", polygon_geojson" : "";
         $rows = $this->db->query(
-            "SELECT id_data_tanah, kode_tanah, nama_tanah, letak, luas_tanah, nilai_perolehan, tahun_perolehan, url_kordinat "
+            "SELECT id_data_tanah, kode_tanah, nama_tanah, letak, luas_tanah, nilai_perolehan, tahun_perolehan, url_kordinat{$selectPoly} "
             . "FROM data_tanah WHERE " . implode(' AND ', $where) . " ORDER BY nama_tanah ASC"
         )->result();
 
         $points = array();
         foreach ($rows as $r) {
-            $c = $this->_parse_lat_lng($r->url_kordinat);
-            if (!$c) continue;
+            $c    = $this->_parse_lat_lng($r->url_kordinat);
+            $poly = ($hasPoly && !empty($r->polygon_geojson)) ? json_decode($r->polygon_geojson, true) : null;
+            if (!$c && !$poly) continue;
             $nilai = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
             $points[] = array(
-                'id'        => (string) $r->id_data_tanah,
-                'code'      => (string) ($r->kode_tanah ?? '-'),
-                'name'      => (string) ($r->nama_tanah ?? 'Tanpa Nama'),
-                'letak'     => (string) ($r->letak ?? '-'),
-                'luas'      => isset($r->luas_tanah) && $r->luas_tanah !== '' ? (string) $r->luas_tanah : '-',
-                'tahun'     => (string) ($r->tahun_perolehan ?? '-'),
-                'nilai_fmt' => 'Rp ' . number_format($nilai, 0, ',', '.'),
-                'lat'       => $c['lat'],
-                'lng'       => $c['lng'],
+                'id'              => (string) $r->id_data_tanah,
+                'code'            => (string) ($r->kode_tanah ?? '-'),
+                'name'            => (string) ($r->nama_tanah ?? 'Tanpa Nama'),
+                'letak'           => (string) ($r->letak ?? '-'),
+                'luas'            => isset($r->luas_tanah) && $r->luas_tanah !== '' ? (string) $r->luas_tanah : '-',
+                'tahun'           => (string) ($r->tahun_perolehan ?? '-'),
+                'nilai_fmt'       => 'Rp ' . number_format($nilai, 0, ',', '.'),
+                'lat'             => $c ? $c['lat'] : null,
+                'lng'             => $c ? $c['lng'] : null,
+                'polygon_geojson' => $poly,
             );
         }
 
@@ -1058,6 +1073,250 @@ class Mobile extends MY_Controller
             'total'   => count($points),
             'points'  => $points,
         )));
+    }
+
+    /**
+     * Parse teks <coordinates> KML ("lng,lat[,alt] ...") menjadi array [[lng, lat], ...]
+     */
+    private function _parse_kml_coords($raw)
+    {
+        $tokens = preg_split('/\s+/', trim((string) $raw));
+        $coords = array();
+        if (!is_array($tokens)) return $coords;
+        foreach ($tokens as $tok) {
+            $tok = trim($tok);
+            if ($tok === '') continue;
+            $parts = explode(',', $tok);
+            if (count($parts) < 2) continue;
+            if (!is_numeric($parts[0]) || !is_numeric($parts[1])) continue;
+            $lng = (float) $parts[0];
+            $lat = (float) $parts[1];
+            if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) continue;
+            $coords[] = array($lng, $lat);
+        }
+        return $coords;
+    }
+
+    /**
+     * Konversi isi XML file KML menjadi GeoJSON FeatureCollection + titik tengah (centroid)
+     */
+    private function _parse_kml_to_geojson($xmlString)
+    {
+        $prev = libxml_use_internal_errors(true);
+        $xml  = simplexml_load_string($xmlString);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+
+        if (!$xml) return null;
+
+        $features = array();
+        $allPts   = array();
+
+        // 1. Polygon
+        $polygons = $xml->xpath('//*[local-name()="Polygon"]');
+        if (is_array($polygons)) {
+            foreach ($polygons as $poly) {
+                $rings = array();
+                $outer = $poly->xpath('.//*[local-name()="outerBoundaryIs"]//*[local-name()="coordinates"]');
+                if (is_array($outer) && !empty($outer)) {
+                    $c = $this->_parse_kml_coords((string) $outer[0]);
+                    if (count($c) >= 3) {
+                        if ($c[0] !== $c[count($c) - 1]) {
+                            $c[] = $c[0];
+                        }
+                        $rings[] = $c;
+                        foreach ($c as $pt) $allPts[] = $pt;
+                    }
+                }
+                $inners = $poly->xpath('.//*[local-name()="innerBoundaryIs"]//*[local-name()="coordinates"]');
+                if (is_array($inners)) {
+                    foreach ($inners as $inn) {
+                        $c = $this->_parse_kml_coords((string) $inn);
+                        if (count($c) >= 3) {
+                            if ($c[0] !== $c[count($c) - 1]) {
+                                $c[] = $c[0];
+                            }
+                            $rings[] = $c;
+                        }
+                    }
+                }
+                if (!empty($rings)) {
+                    $features[] = array(
+                        'type'       => 'Feature',
+                        'properties' => array(),
+                        'geometry'   => array(
+                            'type'        => 'Polygon',
+                            'coordinates' => $rings,
+                        ),
+                    );
+                }
+            }
+        }
+
+        // 2. LineString
+        $lines = $xml->xpath('//*[local-name()="LineString"]//*[local-name()="coordinates"]');
+        if (is_array($lines)) {
+            foreach ($lines as $ln) {
+                $c = $this->_parse_kml_coords((string) $ln);
+                if (count($c) >= 2) {
+                    foreach ($c as $pt) $allPts[] = $pt;
+                    $features[] = array(
+                        'type'       => 'Feature',
+                        'properties' => array(),
+                        'geometry'   => array(
+                            'type'        => 'LineString',
+                            'coordinates' => $c,
+                        ),
+                    );
+                }
+            }
+        }
+
+        // 3. Point
+        $points = $xml->xpath('//*[local-name()="Point"]//*[local-name()="coordinates"]');
+        if (is_array($points)) {
+            foreach ($points as $ptNode) {
+                $c = $this->_parse_kml_coords((string) $ptNode);
+                if (!empty($c)) {
+                    $allPts[] = $c[0];
+                    $features[] = array(
+                        'type'       => 'Feature',
+                        'properties' => array(),
+                        'geometry'   => array(
+                            'type'        => 'Point',
+                            'coordinates' => $c[0],
+                        ),
+                    );
+                }
+            }
+        }
+
+        if (empty($features) || empty($allPts)) {
+            return null;
+        }
+
+        $minLat =  90.0; $maxLat = -90.0;
+        $minLng = 180.0; $maxLng = -180.0;
+        foreach ($allPts as $p) {
+            if ($p[1] < $minLat) $minLat = $p[1];
+            if ($p[1] > $maxLat) $maxLat = $p[1];
+            if ($p[0] < $minLng) $minLng = $p[0];
+            if ($p[0] > $maxLng) $maxLng = $p[0];
+        }
+
+        return array(
+            'geojson' => array(
+                'type'     => 'FeatureCollection',
+                'features' => $features,
+            ),
+            'lat' => round(($minLat + $maxLat) / 2, 6),
+            'lng' => round(($minLng + $maxLng) / 2, 6),
+        );
+    }
+
+    /**
+     * Import file .kml untuk Data Tanah (simpan file KML, GeoJSON polygon, dan centroid lat,lng)
+     */
+    public function uploadTanahKml()
+    {
+        $id        = trim((string) $this->input->post('id'));
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'ID data tanah tidak valid.',
+            )));
+            return;
+        }
+
+        if (!$this->db->field_exists('kml_file', 'data_tanah') || !$this->db->field_exists('polygon_geojson', 'data_tanah')) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Kolom kml_file & polygon_geojson belum ada di tabel data_tanah. Jalankan file SQL database/data_tanah_kml.sql terlebih dahulu.',
+            )));
+            return;
+        }
+
+        if (empty($_FILES['kml_file']['name']) || empty($_FILES['kml_file']['tmp_name'])) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Pilih file .kml terlebih dahulu.',
+            )));
+            return;
+        }
+
+        $ext = strtolower(pathinfo($_FILES['kml_file']['name'], PATHINFO_EXTENSION));
+        if ($ext !== 'kml') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Format file harus .kml (Keyhole Markup Language).',
+            )));
+            return;
+        }
+
+        $xmlContent = @file_get_contents($_FILES['kml_file']['tmp_name']);
+        if ($xmlContent === false || trim($xmlContent) === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'File KML kosong atau tidak dapat dibaca.',
+            )));
+            return;
+        }
+
+        $parsed = $this->_parse_kml_to_geojson($xmlContent);
+        if (!$parsed) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Tidak ditemukan koordinat Polygon, LineString, atau Point yang valid di dalam file KML.',
+            )));
+            return;
+        }
+
+        $upload_dir = FCPATH . 'uploads/data_tanah_kml/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0755, true);
+        }
+        $safe_id  = preg_replace('/[^a-zA-Z0-9_-]/', '', $id);
+        $filename = 'tanah_' . $safe_id . '_' . time() . '.kml';
+        if (!@move_uploaded_file($_FILES['kml_file']['tmp_name'], $upload_dir . $filename)) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan file KML ke server.',
+            )));
+            return;
+        }
+
+        $coord_str   = $parsed['lat'] . ',' . $parsed['lng'];
+        $geojson_str = json_encode($parsed['geojson']);
+
+        $this->db->where('id_data_tanah', $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $ok = $this->db->update('data_tanah', array(
+            'kml_file'        => $filename,
+            'polygon_geojson' => $geojson_str,
+            'url_kordinat'    => $coord_str,
+        ));
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'         => true,
+                'message'         => 'File KML berhasil diimpor dan batas bidang tanah telah dipetakan.',
+                'kml_file'        => $filename,
+                'kml_url'         => base_url('uploads/data_tanah_kml/' . $filename),
+                'polygon_geojson' => $parsed['geojson'],
+                'lat'             => $parsed['lat'],
+                'lng'             => $parsed['lng'],
+                'coords_url'      => $coord_str,
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan data KML ke database.',
+            )));
+        }
     }
 
     /**

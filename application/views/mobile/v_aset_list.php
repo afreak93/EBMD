@@ -1436,6 +1436,20 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
             <button type="button" id="btnSaveTanahMap" class="tanah-save-btn">
                 <i class="fa fa-save"></i> Simpan Titik Peta Tanah
             </button>
+
+            <div style="margin-top:11px; padding-top:10px; border-top:1px dashed #86efac;">
+                <label class="tanah-field-lbl"><i class="fa fa-object-group"></i> Import File KML (Batas Bidang Tanah)</label>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <button type="button" id="btnUploadTanahKml" class="tanah-mini-btn" style="flex:1; background:#ffffff; border-color:#059669; color:#065f46;">
+                        <i class="fa fa-upload"></i> Pilih &amp; Import File .KML
+                    </button>
+                    <a id="tanahKmlDownload" href="#" target="_blank" class="tanah-mini-btn gmaps" style="flex:0 0 auto; display:none;">
+                        <i class="fa fa-download"></i> KML
+                    </a>
+                </div>
+                <input type="file" id="tanahKmlInput" accept=".kml,application/vnd.google-earth.kml+xml,text/xml" style="display:none;" />
+                <div id="tanahKmlInfo" style="font-size:11px; color:#475569; margin-top:5px;">Belum ada file KML diimpor</div>
+            </div>
         </div>
         <?php endif; ?>
 
@@ -3075,6 +3089,7 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
         var DEFAULT_LNG = 113.860600;
         var tanahMap = null;
         var tanahMarker = null;
+        var tanahPolygonLayer = null;
         var tanahOsmLayer = null;
         var tanahSatLayer = null;
         var tanahIsSat = true;
@@ -3173,8 +3188,35 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
                 tanahMarker = null;
             }
 
+            if (tanahPolygonLayer) {
+                tanahMap.removeLayer(tanahPolygonLayer);
+                tanahPolygonLayer = null;
+            }
+            if (item.polygon_geojson) {
+                tanahPolygonLayer = L.geoJSON(item.polygon_geojson, {
+                    style: { color: '#facc15', weight: 2.5, fillColor: '#10b981', fillOpacity: 0.35 }
+                }).addTo(tanahMap);
+            }
+
+            if (item.kml_file) {
+                $('#tanahKmlInfo').html('<i class="fa fa-check-circle" style="color:#059669;"></i> KML terpasang: <strong>' + esc(item.kml_file) + '</strong>');
+                if (item.kml_url) {
+                    $('#tanahKmlDownload').attr('href', item.kml_url).css('display', 'inline-flex');
+                } else {
+                    $('#tanahKmlDownload').hide();
+                }
+            } else {
+                $('#tanahKmlInfo').text('Belum ada file KML diimpor');
+                $('#tanahKmlDownload').hide();
+            }
+
             setTimeout(function() {
-                if (tanahMap) tanahMap.invalidateSize();
+                if (tanahMap) {
+                    tanahMap.invalidateSize();
+                    if (tanahPolygonLayer && tanahPolygonLayer.getBounds && tanahPolygonLayer.getBounds().isValid()) {
+                        tanahMap.fitBounds(tanahPolygonLayer.getBounds(), { padding: [18, 18], maxZoom: 19 });
+                    }
+                }
             }, 220);
         }
 
@@ -3305,6 +3347,97 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
                 });
             });
 
+            // Import File .KML Data Tanah
+            $('#btnUploadTanahKml').on('click', function() {
+                $('#tanahKmlInput').val('').trigger('click');
+            });
+
+            $('#tanahKmlInput').on('change', function() {
+                var file = this.files && this.files[0];
+                var item = itemCache[activeItemIdx];
+                if (!file || !item) return;
+
+                var wasMapped = (item.lat != null && item.lng != null);
+                var $btn = $('#btnUploadTanahKml');
+                var orig = $btn.html();
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Mengimpor KML...');
+
+                var fd = new FormData();
+                fd.append(csrfName, csrfHash);
+                fd.append('id', item.id);
+                fd.append('kml_file', file);
+
+                $.ajax({
+                    url: '<?= site_url('mobile/uploadTanahKml') ?>',
+                    type: 'POST',
+                    data: fd,
+                    processData: false,
+                    contentType: false,
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res && res.success) {
+                            item.kml_file = res.kml_file || '';
+                            item.kml_url = res.kml_url || '';
+                            item.polygon_geojson = res.polygon_geojson || null;
+                            item.lat = res.lat;
+                            item.lng = res.lng;
+                            item.coords_url = res.coords_url;
+
+                            if (tanahPolygonLayer && tanahMap) {
+                                tanahMap.removeLayer(tanahPolygonLayer);
+                                tanahPolygonLayer = null;
+                            }
+                            if (res.polygon_geojson && tanahMap) {
+                                tanahPolygonLayer = L.geoJSON(res.polygon_geojson, {
+                                    style: { color: '#facc15', weight: 2.5, fillColor: '#10b981', fillOpacity: 0.35 }
+                                }).addTo(tanahMap);
+                            }
+
+                            setTanahMarkerPos(res.lat, res.lng, false);
+                            if (tanahPolygonLayer && tanahPolygonLayer.getBounds && tanahPolygonLayer.getBounds().isValid()) {
+                                tanahMap.fitBounds(tanahPolygonLayer.getBounds(), { padding: [18, 18], maxZoom: 19 });
+                            } else if (tanahMap) {
+                                tanahMap.setView([res.lat, res.lng], 18);
+                            }
+
+                            var gmUrl = 'https://www.google.com/maps?q=' + encodeURIComponent(res.lat + ',' + res.lng);
+                            $('#bsMapBtn').attr('href', gmUrl).css('display', 'flex');
+                            $('#btnTanahOpenGmaps').attr('href', gmUrl).css('display', 'inline-flex');
+                            $('#tanahMapStatusBadge').text('Terpetakan').css({ background: '#dcfce7', color: '#15803d' });
+                            $('#tanahKmlInfo').html('<i class="fa fa-check-circle" style="color:#059669;"></i> KML terpasang: <strong>' + esc(item.kml_file) + '</strong>');
+                            if (item.kml_url) {
+                                $('#tanahKmlDownload').attr('href', item.kml_url).css('display', 'inline-flex');
+                            }
+
+                            var $card = $('#alFeed .al-card[data-idx="' + activeItemIdx + '"]');
+                            if ($card.length) {
+                                $card.find('.al-tanah-map-pill')
+                                    .css({ background: '#dcfce7', color: '#15803d' })
+                                    .html('<i class="fa fa-map-marker"></i> Terpetakan');
+                            }
+                            if (!wasMapped) {
+                                hdrMappedCount += 1;
+                                $('#hdrMappedCount').text(hdrMappedCount);
+                            }
+
+                            if (typeof swal === 'function') {
+                                swal({ title: 'KML Diimpor!', text: res.message, type: 'success', timer: 1600, showConfirmButton: false });
+                            }
+                        } else if (typeof swal === 'function') {
+                            swal({ title: 'Gagal Import KML', text: (res && res.message) ? res.message : 'Gagal memproses file KML.', type: 'error', confirmButtonColor: '#059669' });
+                        }
+                    },
+                    error: function() {
+                        if (typeof swal === 'function') {
+                            swal({ title: 'Error', text: 'Terjadi kesalahan saat mengunggah file KML.', type: 'error', confirmButtonColor: '#059669' });
+                        }
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html(orig);
+                    }
+                });
+            });
+
             // Modal Peta Semua Data Tanah
             function openAllTanahMap() {
                 $('#allTanahMapSheet').addClass('open');
@@ -3341,26 +3474,39 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
                             return;
                         }
 
-                        var bounds = [];
+                        var bounds = L.latLngBounds([]);
                         for (var i = 0; i < pts.length; i++) {
                             var p = pts[i];
-                            bounds.push([p.lat, p.lng]);
-                            var gm = 'https://www.google.com/maps?q=' + encodeURIComponent(p.lat + ',' + p.lng);
+                            var gm = (p.lat != null && p.lng != null)
+                                ? ('https://www.google.com/maps?q=' + encodeURIComponent(p.lat + ',' + p.lng))
+                                : '#';
                             var popupHtml = '<div style="font-size:12px; line-height:1.45; min-width:170px;">'
                                 + '<div style="font-weight:800; color:#065f46; margin-bottom:2px;">' + esc(p.name) + '</div>'
                                 + '<div style="color:#475569;">' + esc(p.letak) + '</div>'
                                 + '<div style="color:#334155; margin-top:3px;">Luas: <strong>' + esc(p.luas) + ' m&sup2;</strong> &middot; Thn ' + esc(p.tahun) + '</div>'
                                 + '<div style="font-weight:800; color:#0b2d52; margin-top:2px;">' + esc(p.nilai_fmt) + '</div>'
-                                + '<div style="margin-top:6px; display:flex; gap:6px;">'
+                                + (gm !== '#' ? ('<div style="margin-top:6px; display:flex; gap:6px;">'
                                     + '<a href="' + gm + '" target="_blank" style="padding:4px 8px; border-radius:6px; background:#059669; color:#fff; text-decoration:none; font-weight:700; font-size:11px;">Google Maps</a>'
-                                + '</div>'
+                                + '</div>') : '')
                             + '</div>';
-                            L.marker([p.lat, p.lng]).bindPopup(popupHtml).addTo(allTanahMarkersLayer);
+
+                            if (p.polygon_geojson) {
+                                var polyLayer = L.geoJSON(p.polygon_geojson, {
+                                    style: { color: '#facc15', weight: 2.5, fillColor: '#10b981', fillOpacity: 0.35 }
+                                }).bindPopup(popupHtml).addTo(allTanahMarkersLayer);
+                                if (polyLayer.getBounds && polyLayer.getBounds().isValid()) {
+                                    bounds.extend(polyLayer.getBounds());
+                                }
+                            }
+                            if (p.lat != null && p.lng != null) {
+                                bounds.extend([p.lat, p.lng]);
+                                L.marker([p.lat, p.lng]).bindPopup(popupHtml).addTo(allTanahMarkersLayer);
+                            }
                         }
-                        if (bounds.length === 1) {
-                            allTanahMap.setView(bounds[0], 16);
+                        if (bounds.isValid()) {
+                            allTanahMap.fitBounds(bounds, { padding: [26, 26], maxZoom: 18 });
                         } else {
-                            allTanahMap.fitBounds(bounds, { padding: [26, 26] });
+                            allTanahMap.setView([DEFAULT_LAT, DEFAULT_LNG], 13);
                         }
                     },
                     error: function() {
