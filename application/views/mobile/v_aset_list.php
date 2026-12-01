@@ -74,6 +74,43 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
         overflow: hidden;
         z-index: 1;
         background: #e2e8f0;
+        transition: height 0.2s ease;
+    }
+    .tanah-map-canvas.drawing {
+        height: 330px;
+        border: 2px solid #f59e0b;
+    }
+    .tanah-poly-toolbar {
+        display: none;
+        margin-top: 8px;
+        padding: 10px;
+        border-radius: 12px;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+    }
+    .tanah-poly-stats {
+        font-size: 11.5px;
+        font-weight: 800;
+        color: #92400e;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+    .tanah-poly-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .tanah-vertex-icon {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #facc15;
+        border: 2.5px solid #065f46;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
     .tanah-map-actions {
         display: flex;
@@ -1407,13 +1444,33 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
                 <span id="tanahMapStatusBadge" style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:99px; background:#e2e8f0; color:#475569;">Belum Dipetakan</span>
             </div>
             <div id="tanahDetailMap" class="tanah-map-canvas"></div>
-            <div style="font-size:11px; color:#047857; margin-top:6px;">
-                <i class="fa fa-hand-pointer-o"></i> Ketuk peta atau geser pin merah untuk menentukan titik lokasi tanah.
+            <div id="tanahMapHint" style="font-size:11px; color:#047857; margin-top:6px;">
+                <i class="fa fa-hand-pointer-o"></i> Ketuk peta atau geser pin untuk menentukan titik lokasi, atau klik <strong>Gambar / Edit Polygon</strong> untuk membuat/mengubah batas KML.
             </div>
             <div class="tanah-map-actions">
+                <button type="button" id="btnTanahDrawPoly" class="tanah-mini-btn" style="background:#fef3c7; border-color:#f59e0b; color:#92400e; flex:1 1 100%;">
+                    <i class="fa fa-pencil-square-o"></i> Gambar / Edit Polygon (KML)
+                </button>
                 <button type="button" id="btnTanahGps" class="tanah-mini-btn"><i class="fa fa-crosshairs"></i> GPS Saya</button>
                 <button type="button" id="btnTanahLayerToggle" class="tanah-mini-btn"><i class="fa fa-map-o"></i> Peta Jalan</button>
                 <a id="btnTanahOpenGmaps" href="#" target="_blank" class="tanah-mini-btn gmaps" style="display:none;"><i class="fa fa-external-link"></i> Google Maps</a>
+            </div>
+            <div id="tanahPolyToolbar" class="tanah-poly-toolbar">
+                <div class="tanah-poly-stats">
+                    <span><i class="fa fa-draw-polygon"></i> Sudut: <strong id="polyPtCount">0</strong> titik</span>
+                    <span>Estimasi Luas: <strong id="polyAreaEst">0 m&sup2;</strong></span>
+                </div>
+                <div style="font-size:10.5px; color:#78350f; line-height:1.4;">
+                    Ketuk peta untuk tambah sudut &middot; Geser titik kuning untuk ubah bentuk &middot; Ketuk titik kuning untuk hapus sudut.
+                </div>
+                <div class="tanah-poly-btns">
+                    <button type="button" id="btnPolyUndo" class="tanah-mini-btn" style="border-color:#f59e0b; color:#92400e;"><i class="fa fa-undo"></i> Undo</button>
+                    <button type="button" id="btnPolyClear" class="tanah-mini-btn" style="border-color:#fca5a5; color:#b91c1c;"><i class="fa fa-trash-o"></i> Hapus</button>
+                    <button type="button" id="btnPolyCancel" class="tanah-mini-btn" style="border-color:#cbd5e1; color:#475569;">Batal</button>
+                </div>
+                <button type="button" id="btnPolySave" class="tanah-save-btn" style="margin-top:8px; background:linear-gradient(135deg, #b45309, #f59e0b);">
+                    <i class="fa fa-save"></i> Simpan Polygon &amp; Generate KML
+                </button>
             </div>
             <div style="margin-top:9px;">
                 <label class="tanah-field-lbl" for="tanahPasteLink">Tempel Link Google Maps / Koordinat (Opsional)</label>
@@ -3093,6 +3150,10 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
         var tanahOsmLayer = null;
         var tanahSatLayer = null;
         var tanahIsSat = true;
+        var polyDrawMode = false;
+        var drawPolyPoints = [];
+        var drawPolyShape = null;
+        var drawVertexMarkers = [];
 
         var allTanahMap = null;
         var allTanahMarkersLayer = null;
@@ -3136,6 +3197,7 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
 
         function initTanahDetailMap(item) {
             if (!isTanah || typeof L === 'undefined') return;
+            exitPolyDrawMode(true);
 
             var hasCoord = (item.lat != null && item.lng != null);
             var initLat = hasCoord ? parseFloat(item.lat) : DEFAULT_LAT;
@@ -3175,7 +3237,12 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
                 tanahIsSat = true;
                 $('#btnTanahLayerToggle').html('<i class="fa fa-map-o"></i> Peta Jalan');
                 tanahMap.on('click', function(ev) {
-                    setTanahMarkerPos(ev.latlng.lat, ev.latlng.lng, false);
+                    if (polyDrawMode) {
+                        drawPolyPoints.push({ lat: ev.latlng.lat, lng: ev.latlng.lng });
+                        renderDrawPolygon();
+                    } else {
+                        setTanahMarkerPos(ev.latlng.lat, ev.latlng.lng, false);
+                    }
                 });
             } else {
                 tanahMap.setView([initLat, initLng], hasCoord ? 18 : 13);
@@ -3221,6 +3288,267 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
         }
 
         if (isTanah) {
+            function calcSphericalAreaM2(pts) {
+                if (!pts || pts.length < 3) return 0;
+                var R = 6378137;
+                var rad = Math.PI / 180;
+                var area = 0;
+                for (var i = 0; i < pts.length; i++) {
+                    var p1 = pts[i];
+                    var p2 = pts[(i + 1) % pts.length];
+                    area += ((p2.lng - p1.lng) * rad) * (2 + Math.sin(p1.lat * rad) + Math.sin(p2.lat * rad));
+                }
+                return Math.abs(area * R * R / 2);
+            }
+
+            function extractRingFromGeojson(gj) {
+                if (!gj) return [];
+                var ring = null;
+                if (gj.type === 'FeatureCollection' && gj.features && gj.features.length) {
+                    for (var i = 0; i < gj.features.length; i++) {
+                        var g = gj.features[i] && gj.features[i].geometry;
+                        if (g && g.type === 'Polygon' && g.coordinates && g.coordinates[0]) {
+                            ring = g.coordinates[0];
+                            break;
+                        }
+                        if (g && g.type === 'LineString' && g.coordinates) {
+                            ring = g.coordinates;
+                            break;
+                        }
+                    }
+                } else if (gj.type === 'Polygon' && gj.coordinates && gj.coordinates[0]) {
+                    ring = gj.coordinates[0];
+                }
+                if (!ring || !ring.length) return [];
+                var pts = [];
+                for (var j = 0; j < ring.length; j++) {
+                    pts.push({ lat: parseFloat(ring[j][1]), lng: parseFloat(ring[j][0]) });
+                }
+                if (pts.length > 1) {
+                    var first = pts[0], last = pts[pts.length - 1];
+                    if (Math.abs(first.lat - last.lat) < 1e-7 && Math.abs(first.lng - last.lng) < 1e-7) {
+                        pts.pop();
+                    }
+                }
+                return pts;
+            }
+
+            function clearDrawLayers() {
+                if (drawPolyShape && tanahMap) {
+                    tanahMap.removeLayer(drawPolyShape);
+                    drawPolyShape = null;
+                }
+                for (var i = 0; i < drawVertexMarkers.length; i++) {
+                    if (tanahMap) tanahMap.removeLayer(drawVertexMarkers[i]);
+                }
+                drawVertexMarkers = [];
+            }
+
+            function renderDrawPolygon() {
+                clearDrawLayers();
+                $('#polyPtCount').text(drawPolyPoints.length);
+                var areaM2 = calcSphericalAreaM2(drawPolyPoints);
+                $('#polyAreaEst').text(areaM2 > 0 ? (Math.round(areaM2).toLocaleString('id-ID') + ' m²') : '0 m²');
+
+                if (!tanahMap) return;
+                var latlngs = [];
+                for (var i = 0; i < drawPolyPoints.length; i++) {
+                    latlngs.push([drawPolyPoints[i].lat, drawPolyPoints[i].lng]);
+                }
+                if (latlngs.length >= 3) {
+                    drawPolyShape = L.polygon(latlngs, {
+                        color: '#facc15', weight: 2.5, dashArray: '6,4', fillColor: '#10b981', fillOpacity: 0.35
+                    }).addTo(tanahMap);
+                } else if (latlngs.length === 2) {
+                    drawPolyShape = L.polyline(latlngs, {
+                        color: '#facc15', weight: 2.5, dashArray: '6,4'
+                    }).addTo(tanahMap);
+                }
+
+                var vIcon = L.divIcon({ className: 'tanah-vertex-icon', iconSize: [16, 16], iconAnchor: [8, 8] });
+                for (var k = 0; k < drawPolyPoints.length; k++) {
+                    (function(idx) {
+                        var m = L.marker([drawPolyPoints[idx].lat, drawPolyPoints[idx].lng], {
+                            draggable: true,
+                            icon: vIcon
+                        }).addTo(tanahMap);
+                        m.on('drag', function(ev) {
+                            var p = ev.target.getLatLng();
+                            drawPolyPoints[idx] = { lat: p.lat, lng: p.lng };
+                            if (drawPolyShape) {
+                                var ll = [];
+                                for (var n = 0; n < drawPolyPoints.length; n++) ll.push([drawPolyPoints[n].lat, drawPolyPoints[n].lng]);
+                                drawPolyShape.setLatLngs(ll);
+                            }
+                            var a = calcSphericalAreaM2(drawPolyPoints);
+                            $('#polyAreaEst').text(a > 0 ? (Math.round(a).toLocaleString('id-ID') + ' m²') : '0 m²');
+                        });
+                        m.on('click', function(ev) {
+                            L.DomEvent.stopPropagation(ev);
+                            drawPolyPoints.splice(idx, 1);
+                            renderDrawPolygon();
+                        });
+                        drawVertexMarkers.push(m);
+                    })(k);
+                }
+            }
+
+            function exitPolyDrawMode(silent) {
+                polyDrawMode = false;
+                clearDrawLayers();
+                drawPolyPoints = [];
+                $('#tanahPolyToolbar').hide();
+                $('#tanahDetailMap').removeClass('drawing');
+                $('#btnTanahDrawPoly').html('<i class="fa fa-pencil-square-o"></i> Gambar / Edit Polygon (KML)');
+                if (!silent && tanahMap) {
+                    var item = itemCache[activeItemIdx];
+                    if (item && item.polygon_geojson && !tanahPolygonLayer) {
+                        tanahPolygonLayer = L.geoJSON(item.polygon_geojson, {
+                            style: { color: '#facc15', weight: 2.5, fillColor: '#10b981', fillOpacity: 0.35 }
+                        }).addTo(tanahMap);
+                    }
+                    setTimeout(function() { if (tanahMap) tanahMap.invalidateSize(); }, 220);
+                }
+            }
+
+            function enterPolyDrawMode() {
+                if (!tanahMap) return;
+                polyDrawMode = true;
+                var item = itemCache[activeItemIdx];
+                if (tanahPolygonLayer) {
+                    tanahMap.removeLayer(tanahPolygonLayer);
+                    tanahPolygonLayer = null;
+                }
+                drawPolyPoints = (item && item.polygon_geojson) ? extractRingFromGeojson(item.polygon_geojson) : [];
+                $('#tanahPolyToolbar').show();
+                $('#tanahDetailMap').addClass('drawing');
+                $('#btnTanahDrawPoly').html('<i class="fa fa-times"></i> Tutup Mode Gambar Polygon');
+                renderDrawPolygon();
+                setTimeout(function() {
+                    if (tanahMap) {
+                        tanahMap.invalidateSize();
+                        if (drawPolyShape && drawPolyShape.getBounds && drawPolyShape.getBounds().isValid()) {
+                            tanahMap.fitBounds(drawPolyShape.getBounds(), { padding: [22, 22], maxZoom: 19 });
+                        }
+                    }
+                }, 220);
+            }
+
+            $('#btnTanahDrawPoly').on('click', function() {
+                if (polyDrawMode) exitPolyDrawMode(false);
+                else enterPolyDrawMode();
+            });
+
+            $('#btnPolyUndo').on('click', function() {
+                if (drawPolyPoints.length > 0) {
+                    drawPolyPoints.pop();
+                    renderDrawPolygon();
+                }
+            });
+
+            $('#btnPolyClear').on('click', function() {
+                drawPolyPoints = [];
+                renderDrawPolygon();
+            });
+
+            $('#btnPolyCancel').on('click', function() {
+                exitPolyDrawMode(false);
+            });
+
+            $('#btnPolySave').on('click', function() {
+                var item = itemCache[activeItemIdx];
+                if (!item) return;
+                if (drawPolyPoints.length < 3) {
+                    if (typeof swal === 'function') {
+                        swal({ title: 'Titik Kurang', text: 'Ketuk minimal 3 titik sudut pada peta untuk membentuk polygon bidang tanah.', type: 'warning', confirmButtonColor: '#b45309' });
+                    }
+                    return;
+                }
+
+                var wasMapped = (item.lat != null && item.lng != null);
+                var $btn = $(this);
+                var orig = $btn.html();
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Menyimpan Polygon & KML...');
+
+                var payload = {
+                    id: item.id,
+                    points: JSON.stringify(drawPolyPoints)
+                };
+                payload[csrfName] = csrfHash;
+
+                $.ajax({
+                    url: '<?= site_url('mobile/saveTanahPolygon') ?>',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: payload,
+                    success: function(res) {
+                        if (res && res.success) {
+                            item.kml_file = res.kml_file || '';
+                            item.kml_url = res.kml_url || '';
+                            item.polygon_geojson = res.polygon_geojson || null;
+                            item.lat = res.lat;
+                            item.lng = res.lng;
+                            item.coords_url = res.coords_url;
+
+                            exitPolyDrawMode(true);
+                            if (tanahPolygonLayer && tanahMap) {
+                                tanahMap.removeLayer(tanahPolygonLayer);
+                                tanahPolygonLayer = null;
+                            }
+                            if (res.polygon_geojson && tanahMap) {
+                                tanahPolygonLayer = L.geoJSON(res.polygon_geojson, {
+                                    style: { color: '#facc15', weight: 2.5, fillColor: '#10b981', fillOpacity: 0.35 }
+                                }).addTo(tanahMap);
+                            }
+
+                            setTanahMarkerPos(res.lat, res.lng, false);
+                            setTimeout(function() {
+                                if (tanahMap) {
+                                    tanahMap.invalidateSize();
+                                    if (tanahPolygonLayer && tanahPolygonLayer.getBounds && tanahPolygonLayer.getBounds().isValid()) {
+                                        tanahMap.fitBounds(tanahPolygonLayer.getBounds(), { padding: [18, 18], maxZoom: 19 });
+                                    }
+                                }
+                            }, 220);
+
+                            var gmUrl = 'https://www.google.com/maps?q=' + encodeURIComponent(res.lat + ',' + res.lng);
+                            $('#bsMapBtn').attr('href', gmUrl).css('display', 'flex');
+                            $('#btnTanahOpenGmaps').attr('href', gmUrl).css('display', 'inline-flex');
+                            $('#tanahMapStatusBadge').text('Terpetakan').css({ background: '#dcfce7', color: '#15803d' });
+                            $('#tanahKmlInfo').html('<i class="fa fa-check-circle" style="color:#059669;"></i> KML terpasang: <strong>' + esc(item.kml_file) + '</strong>');
+                            if (item.kml_url) {
+                                $('#tanahKmlDownload').attr('href', item.kml_url).css('display', 'inline-flex');
+                            }
+
+                            var $card = $('#alFeed .al-card[data-idx="' + activeItemIdx + '"]');
+                            if ($card.length) {
+                                $card.find('.al-tanah-map-pill')
+                                    .css({ background: '#dcfce7', color: '#15803d' })
+                                    .html('<i class="fa fa-map-marker"></i> Terpetakan');
+                            }
+                            if (!wasMapped) {
+                                hdrMappedCount += 1;
+                                $('#hdrMappedCount').text(hdrMappedCount);
+                            }
+
+                            if (typeof swal === 'function') {
+                                swal({ title: 'Polygon & KML Tersimpan!', text: res.message, type: 'success', timer: 1600, showConfirmButton: false });
+                            }
+                        } else if (typeof swal === 'function') {
+                            swal({ title: 'Gagal', text: (res && res.message) ? res.message : 'Gagal menyimpan polygon.', type: 'error', confirmButtonColor: '#059669' });
+                        }
+                    },
+                    error: function() {
+                        if (typeof swal === 'function') {
+                            swal({ title: 'Error', text: 'Terjadi kesalahan saat menyimpan polygon.', type: 'error', confirmButtonColor: '#059669' });
+                        }
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html(orig);
+                    }
+                });
+            });
+
             $('#btnTanahLayerToggle').on('click', function() {
                 if (!tanahMap) return;
                 if (tanahIsSat) {

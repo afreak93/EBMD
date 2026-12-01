@@ -1320,6 +1320,176 @@ class Mobile extends MY_Controller
     }
 
     /**
+     * Konversi array titik [[lng, lat], ...] menjadi dokumen XML KML standar Google Earth
+     */
+    private function _polygon_ring_to_kml($ring, $name = 'Bidang Tanah', $desc = '')
+    {
+        $safeName = htmlspecialchars((string) $name, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $safeDesc = htmlspecialchars((string) $desc, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $coordLines = array();
+        foreach ($ring as $pt) {
+            $coordLines[] = $pt[0] . ',' . $pt[1] . ',0';
+        }
+        $coordStr = implode(' ', $coordLines);
+
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            . "<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n"
+            . "  <Document>\n"
+            . "    <name>{$safeName}</name>\n"
+            . "    <Style id=\"tanahStyle\">\n"
+            . "      <LineStyle><color>ff15ccfa</color><width>2.5</width></LineStyle>\n"
+            . "      <PolyStyle><color>5981b910</color></PolyStyle>\n"
+            . "    </Style>\n"
+            . "    <Placemark>\n"
+            . "      <name>{$safeName}</name>\n"
+            . "      <description>{$safeDesc}</description>\n"
+            . "      <styleUrl>#tanahStyle</styleUrl>\n"
+            . "      <Polygon>\n"
+            . "        <tessellate>1</tessellate>\n"
+            . "        <outerBoundaryIs>\n"
+            . "          <LinearRing>\n"
+            . "            <coordinates>{$coordStr}</coordinates>\n"
+            . "          </LinearRing>\n"
+            . "        </outerBoundaryIs>\n"
+            . "      </Polygon>\n"
+            . "    </Placemark>\n"
+            . "  </Document>\n"
+            . "</kml>\n";
+    }
+
+    /**
+     * Simpan polygon yang digambar / diedit langsung di peta mobile sekaligus generate file .kml baru
+     */
+    public function saveTanahPolygon()
+    {
+        $id        = trim((string) $this->input->post('id'));
+        $pts_raw   = trim((string) $this->input->post('points'));
+        $wilayahId = isset($this->jwt->wilayah_id) ? $this->jwt->wilayah_id : '1';
+
+        if ($id === '') {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'ID data tanah tidak valid.',
+            )));
+            return;
+        }
+
+        if (!$this->db->field_exists('kml_file', 'data_tanah') || !$this->db->field_exists('polygon_geojson', 'data_tanah')) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Kolom kml_file & polygon_geojson belum ada di tabel data_tanah. Jalankan database/data_tanah_kml.sql terlebih dahulu.',
+            )));
+            return;
+        }
+
+        $decoded = json_decode($pts_raw, true);
+        if (!is_array($decoded) || count($decoded) < 3) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Minimal diperlukan 3 titik sudut untuk membentuk polygon bidang tanah.',
+            )));
+            return;
+        }
+
+        $ring   = array();
+        $minLat =  90.0; $maxLat = -90.0;
+        $minLng = 180.0; $maxLng = -180.0;
+
+        foreach ($decoded as $p) {
+            if (!is_array($p) || !isset($p['lat'], $p['lng']) || !is_numeric($p['lat']) || !is_numeric($p['lng'])) {
+                continue;
+            }
+            $lat = round((float) $p['lat'], 6);
+            $lng = round((float) $p['lng'], 6);
+            if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) continue;
+            $ring[] = array($lng, $lat);
+            if ($lat < $minLat) $minLat = $lat;
+            if ($lat > $maxLat) $maxLat = $lat;
+            if ($lng < $minLng) $minLng = $lng;
+            if ($lng > $maxLng) $maxLng = $lng;
+        }
+
+        if (count($ring) < 3) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Koordinat polygon tidak valid (minimal 3 titik valid).',
+            )));
+            return;
+        }
+
+        if ($ring[0] !== $ring[count($ring) - 1]) {
+            $ring[] = $ring[0];
+        }
+
+        $geojson = array(
+            'type'     => 'FeatureCollection',
+            'features' => array(
+                array(
+                    'type'       => 'Feature',
+                    'properties' => array(),
+                    'geometry'   => array(
+                        'type'        => 'Polygon',
+                        'coordinates' => array($ring),
+                    ),
+                ),
+            ),
+        );
+
+        $row = $this->db->query(
+            "SELECT nama_tanah, letak FROM data_tanah WHERE id_data_tanah = " . $this->db->escape($id)
+        )->row();
+        $tanahName = ($row && !empty($row->nama_tanah)) ? $row->nama_tanah : ('Tanah ' . $id);
+        $tanahDesc = ($row && !empty($row->letak)) ? $row->letak : '';
+
+        $kmlXml = $this->_polygon_ring_to_kml($ring, $tanahName, $tanahDesc);
+        $upload_dir = FCPATH . 'uploads/data_tanah_kml/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0755, true);
+        }
+        $safe_id  = preg_replace('/[^a-zA-Z0-9_-]/', '', $id);
+        $filename = 'tanah_' . $safe_id . '_' . time() . '.kml';
+        if (@file_put_contents($upload_dir . $filename, $kmlXml) === false) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menulis file KML ke server.',
+            )));
+            return;
+        }
+
+        $centerLat = round(($minLat + $maxLat) / 2, 6);
+        $centerLng = round(($minLng + $maxLng) / 2, 6);
+        $coord_str = $centerLat . ',' . $centerLng;
+
+        $this->db->where('id_data_tanah', $id);
+        if ($wilayahId != '1') {
+            $this->db->where('kode_lokasi', $wilayahId);
+        }
+        $ok = $this->db->update('data_tanah', array(
+            'kml_file'        => $filename,
+            'polygon_geojson' => json_encode($geojson),
+            'url_kordinat'    => $coord_str,
+        ));
+
+        if ($ok) {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success'         => true,
+                'message'         => 'Polygon & file KML berhasil disimpan.',
+                'kml_file'        => $filename,
+                'kml_url'         => base_url('uploads/data_tanah_kml/' . $filename),
+                'polygon_geojson' => $geojson,
+                'lat'             => $centerLat,
+                'lng'             => $centerLng,
+                'coords_url'      => $coord_str,
+            )));
+        } else {
+            $this->output->set_content_type('application/json')->set_output(json_encode(array(
+                'success' => false,
+                'message' => 'Gagal menyimpan polygon ke database.',
+            )));
+        }
+    }
+
+    /**
      * Upload foto aset untuk seluruh KIB B (kendaraan, komputer, alat_kantor, alat_kedokteran, alat_besar)
      */
     public function uploadAsetFoto($jenis = 'kendaraan')
