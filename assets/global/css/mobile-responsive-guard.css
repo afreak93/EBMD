@@ -1,8 +1,7 @@
 /**
  * Global Responsive & Mobile Viewport Guard CSS
- * - Membedakan perangkat sentuh sejati (pointer: coarse, hover: none) vs browser desktop berjendela kecil.
- * - Menonaktifkan pinch-to-zoom & double-tap zoom pada smartphone (baik mode Mobile maupun Desktop Site)
- *   tanpa mengganggu vertical scroll halaman.
+ * - Menjaga scroll vertikal ke atas/bawah tetap 100% mulus (native GPU compositor via touch-action: pan-y).
+ * - Menonaktifkan pinch-to-zoom & double-tap zoom pada perangkat mobile.
  * - Mencegah auto-zoom iOS Safari pada input/textarea/select dengan font minimal 16px.
  * - Tidak mengubah tampilan atau zoom pada browser desktop.
  */
@@ -11,10 +10,11 @@
 @media (pointer: coarse) and (hover: none) {
     html,
     body {
-        touch-action: manipulation;
+        touch-action: pan-y;
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
         -webkit-overflow-scrolling: touch;
+        scroll-behavior: smooth;
     }
 
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="hidden"]),
@@ -30,7 +30,7 @@
 /* 2. Kelas aktif dari mobile-viewport-guard.js saat berada di tampilan mobile / perangkat mobile */
 html.ebmd-mobile-lock,
 html.ebmd-mobile-lock body {
-    touch-action: manipulation;
+    touch-action: pan-y;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-overflow-scrolling: touch;
@@ -43,7 +43,13 @@ html.ebmd-mobile-lock .form-control {
     font-size: 16px !important;
 }
 
-/* 3. Pengecualian untuk peta interaktif Leaflet agar pinch-zoom & pan peta tetap bekerja */
+/* 3. Pengecualian untuk elemen yang butuh geser horizontal (slider/tabel) & peta Leaflet */
+.table-responsive,
+.m-hscroll {
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+
 .leaflet-container,
 .leaflet-container * {
     touch-action: none !important;
@@ -53,10 +59,6 @@ html.ebmd-mobile-lock .form-control {
 @media (max-width: 767px) {
     img {
         max-width: 100%;
-    }
-
-    .table-responsive {
-        -webkit-overflow-scrolling: touch;
     }
 
     .select2-container {

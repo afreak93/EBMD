@@ -1,11 +1,11 @@
 /**
  * Global Mobile Viewport & Zoom Guard
- * - Jika halaman adalah tampilan Mobile (data-ebmd-mobile-view="1" pada app_shell & v_login_mobile),
- *   zoom in / zoom out SELALU dinonaktifkan meskipun browser mendeteksi device sebagai Desktop.
- * - Scroll vertikal 1-jari tetap 100% bebas dan lancar pada seluruh halaman konten mobile.
- * - Pada tampilan Desktop (v_bo_template, v_login, dll.), zoom tetap berjalan normal di Desktop,
- *   dan hanya dikunci jika diakses dari perangkat smartphone sentuh sejati (pointer: coarse + hover: none).
- * - Peta interaktif Leaflet (.leaflet-container) tetap dikecualikan agar zoom peta Data Tanah tetap bekerja.
+ * - Scroll vertikal 1-jari 100% mulus (tidak memasang listener touchmove non-passive pada document
+ *   sehingga GPU compositor browser bekerja penuh; pinch-zoom dicegah lewat CSS touch-action: pan-y
+ *   + gesturestart/change/end untuk Safari iOS + wheel/keydown untuk mode Desktop).
+ * - Pada tampilan Mobile (data-ebmd-mobile-view="1"), zoom in/out selalu nonaktif meski terdeteksi Desktop.
+ * - Pada tampilan Desktop, zoom browser desktop tetap berjalan normal.
+ * - Peta interaktif Leaflet (.leaflet-container) tetap dikecualikan agar zoom peta Data Tanah bekerja.
  */
 (function () {
     'use strict';
@@ -74,7 +74,7 @@
         return !!target.closest('.leaflet-container');
     }
 
-    // 1. Blokir pinch-to-zoom Safari iOS (gesturestart/change/end)
+    // 1. Blokir pinch-to-zoom Safari iOS (gesturestart/change/end tidak menghambat scroll vertikal)
     function onGesture(e) {
         if (!zoomLocked || isInsideZoomableWidget(e.target)) return;
         e.preventDefault();
@@ -83,15 +83,7 @@
     document.addEventListener('gesturechange', onGesture, { passive: false });
     document.addEventListener('gestureend', onGesture, { passive: false });
 
-    // 2. Blokir HANYA pinch 2-jari (e.touches.length > 1); scroll 1-jari tetap 100% normal
-    document.addEventListener('touchmove', function (e) {
-        if (!zoomLocked || isInsideZoomableWidget(e.target)) return;
-        if (e.touches && e.touches.length > 1) {
-            e.preventDefault();
-        }
-    }, { passive: false });
-
-    // 3. Blokir Ctrl + Scroll / Trackpad Pinch-Zoom pada tampilan mobile saat terdeteksi sebagai Desktop
+    // 2. Blokir Ctrl + Scroll / Trackpad Pinch-Zoom pada tampilan mobile saat terdeteksi sebagai Desktop
     window.addEventListener('wheel', function (e) {
         if (!zoomLocked || isInsideZoomableWidget(e.target)) return;
         if (e.ctrlKey || e.metaKey) {
@@ -99,7 +91,7 @@
         }
     }, { passive: false });
 
-    // 4. Blokir shortcut keyboard Ctrl/Cmd + (+ / - / = / 0) pada tampilan mobile
+    // 3. Blokir shortcut keyboard Ctrl/Cmd + (+ / - / = / 0) pada tampilan mobile
     window.addEventListener('keydown', function (e) {
         if (!zoomLocked) return;
         if (e.ctrlKey || e.metaKey) {

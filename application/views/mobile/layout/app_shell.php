@@ -5,8 +5,8 @@
     <title><?= htmlspecialchars($page_title ?? 'E-BMD Mobile', ENT_QUOTES, 'UTF-8') ?></title>
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <link href="<?= base_url('assets/global/css/mobile-responsive-guard.css') ?>" rel="stylesheet" type="text/css" />
-    <script src="<?= base_url('assets/global/scripts/mobile-viewport-guard.js') ?>" type="text/javascript"></script>
+    <link href="<?= base_url('assets/global/css/mobile-responsive-guard.css?v=3') ?>" rel="stylesheet" type="text/css" />
+    <script src="<?= base_url('assets/global/scripts/mobile-viewport-guard.js?v=3') ?>" type="text/javascript"></script>
     <meta name="theme-color" content="#07162b" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
