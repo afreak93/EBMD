@@ -53,15 +53,20 @@
         html,
         body {
             height: 100%;
+            height: 100dvh;
+            width: 100%;
+            overflow: hidden;
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: var(--bg-top);
             color: var(--ink-900);
-            overscroll-behavior-y: none;
+            overscroll-behavior: none;
+            touch-action: none;
         }
 
         .mobile-app {
-            min-height: 100dvh;
-            min-height: 100vh;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100dvh;
             width: 100%;
             max-width: 480px;
             margin: 0 auto;
@@ -72,13 +77,13 @@
                 radial-gradient(circle at 88% 24%, rgba(251, 191, 36, 0.18), transparent 46%),
                 linear-gradient(160deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-accent) 100%);
             position: relative;
-            overflow-x: hidden;
+            overflow: hidden;
         }
 
         /* ================= TOP HERO WITH BMD ANIMATION ================= */
         .m-hero {
             position: relative;
-            padding: calc(env(safe-area-inset-top, 16px) + 18px) 22px 26px;
+            padding: calc(env(safe-area-inset-top, 10px) + 12px) 20px 16px;
             color: #ffffff;
             display: flex;
             flex-direction: column;
@@ -275,13 +280,16 @@
         .m-sheet {
             position: relative;
             z-index: 3;
-            flex: 1;
+            flex: 1 1 auto;
+            min-height: 0;
             background: #ffffff;
-            border-radius: 30px 30px 0 0;
-            padding: 14px 22px calc(env(safe-area-inset-bottom, 16px) + 22px);
+            border-radius: 28px 28px 0 0;
+            padding: 12px 22px calc(env(safe-area-inset-bottom, 12px) + 14px);
             box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.28);
             display: flex;
             flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
             animation: sheetRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
@@ -290,7 +298,33 @@
             height: 5px;
             border-radius: 999px;
             background: #e2e8f0;
-            margin: 0 auto 18px;
+            margin: 0 auto 12px;
+            flex-shrink: 0;
+        }
+
+        /* Penyesuaian otomatis untuk layar HP pendek agar 100% pas tanpa scroll */
+        @media (max-height: 760px) {
+            .m-topbar { margin-bottom: 8px; }
+            .m-bmd-stage { height: 118px; margin: 0 0 6px; transform: scale(0.86); }
+            .m-hero { padding: calc(env(safe-area-inset-top, 8px) + 8px) 18px 12px; }
+            .m-hero-title { font-size: 18px; }
+            .m-hero-sub { font-size: 11.5px; }
+            .m-form { margin-top: 12px; }
+            .form-group { margin-bottom: 11px; }
+            .m-input { height: 46px; }
+            .m-btn-submit { height: 46px; }
+        }
+
+        @media (max-height: 660px) {
+            .m-bmd-stage { height: 92px; transform: scale(0.72); margin: 0 0 2px; }
+            .m-hero-sub { display: none; }
+            .sheet-handle { margin-bottom: 8px; }
+            .sheet-head h2 { font-size: 18px; }
+            .sheet-head p { font-size: 12px; }
+            .m-form { margin-top: 10px; }
+            .form-group { margin-bottom: 9px; }
+            .m-input { height: 44px; }
+            .m-btn-submit { height: 44px; }
         }
 
         .sheet-head h2 {

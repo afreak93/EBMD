@@ -1,7 +1,8 @@
 /**
  * Global Responsive & Mobile Viewport Guard CSS
  * - Membedakan perangkat sentuh sejati (pointer: coarse, hover: none) vs browser desktop berjendela kecil.
- * - Menonaktifkan pinch-to-zoom & double-tap zoom pada smartphone (baik mode Mobile maupun Desktop Site).
+ * - Menonaktifkan pinch-to-zoom & double-tap zoom pada smartphone (baik mode Mobile maupun Desktop Site)
+ *   tanpa mengganggu vertical scroll halaman.
  * - Mencegah auto-zoom iOS Safari pada input/textarea/select dengan font minimal 16px.
  * - Tidak mengubah tampilan atau zoom pada browser desktop.
  */
@@ -10,10 +11,10 @@
 @media (pointer: coarse) and (hover: none) {
     html,
     body {
-        touch-action: pan-x pan-y;
+        touch-action: manipulation;
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
-        overscroll-behavior-x: none;
+        -webkit-overflow-scrolling: touch;
     }
 
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="hidden"]),
@@ -26,13 +27,13 @@
     }
 }
 
-/* 2. Kelas aktif dari mobile-viewport-guard.js saat terdeteksi perangkat mobile / emulasi mobile */
+/* 2. Kelas aktif dari mobile-viewport-guard.js saat berada di tampilan mobile / perangkat mobile */
 html.ebmd-mobile-lock,
 html.ebmd-mobile-lock body {
-    touch-action: pan-x pan-y;
+    touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
 }
 
 html.ebmd-mobile-lock input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="hidden"]),
@@ -60,15 +61,5 @@ html.ebmd-mobile-lock .form-control {
 
     .select2-container {
         max-width: 100% !important;
-    }
-}
-
-@media (max-width: 767px) and (pointer: coarse) {
-    a,
-    button,
-    input,
-    select,
-    textarea {
-        touch-action: manipulation;
     }
 }

@@ -1,8 +1,8 @@
 /**
  * Global Mobile Viewport & Zoom Guard
  * - Jika halaman adalah tampilan Mobile (data-ebmd-mobile-view="1" pada app_shell & v_login_mobile),
- *   zoom in / zoom out SELALU dinonaktifkan meskipun browser mendeteksi device sebagai Desktop
- *   (mis. Android mode Desktop Site, Chrome DevTools mode Desktop, maupun akses dari Desktop).
+ *   zoom in / zoom out SELALU dinonaktifkan meskipun browser mendeteksi device sebagai Desktop.
+ * - Scroll vertikal 1-jari tetap 100% bebas dan lancar pada seluruh halaman konten mobile.
  * - Pada tampilan Desktop (v_bo_template, v_login, dll.), zoom tetap berjalan normal di Desktop,
  *   dan hanya dikunci jika diakses dari perangkat smartphone sentuh sejati (pointer: coarse + hover: none).
  * - Peta interaktif Leaflet (.leaflet-container) tetap dikecualikan agar zoom peta Data Tanah tetap bekerja.
@@ -13,7 +13,6 @@
     var MOBILE_VIEWPORT = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover';
     var DESKTOP_VIEWPORT = 'width=device-width, initial-scale=1.0';
     var zoomLocked = false;
-    var lastTouchEnd = 0;
 
     function isMobileViewPage() {
         var root = document.documentElement;
@@ -84,7 +83,7 @@
     document.addEventListener('gesturechange', onGesture, { passive: false });
     document.addEventListener('gestureend', onGesture, { passive: false });
 
-    // 2. Blokir pinch 2-jari (Android normal, Android Desktop Site, iOS) tanpa mengganggu scroll 1-jari
+    // 2. Blokir HANYA pinch 2-jari (e.touches.length > 1); scroll 1-jari tetap 100% normal
     document.addEventListener('touchmove', function (e) {
         if (!zoomLocked || isInsideZoomableWidget(e.target)) return;
         if (e.touches && e.touches.length > 1) {
@@ -92,22 +91,7 @@
         }
     }, { passive: false });
 
-    // 3. Cegah double-tap zoom pada mobile tanpa memblokir interaksi input/form
-    document.addEventListener('touchend', function (e) {
-        if (!zoomLocked || isInsideZoomableWidget(e.target)) return;
-        if (e.touches && e.touches.length > 0) return;
-
-        var now = Date.now();
-        if (now - lastTouchEnd <= 280) {
-            var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
-            if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && tag !== 'OPTION') {
-                e.preventDefault();
-            }
-        }
-        lastTouchEnd = now;
-    }, { passive: false });
-
-    // 4. Blokir Ctrl + Scroll / Trackpad Pinch-Zoom pada tampilan mobile saat terdeteksi sebagai Desktop
+    // 3. Blokir Ctrl + Scroll / Trackpad Pinch-Zoom pada tampilan mobile saat terdeteksi sebagai Desktop
     window.addEventListener('wheel', function (e) {
         if (!zoomLocked || isInsideZoomableWidget(e.target)) return;
         if (e.ctrlKey || e.metaKey) {
@@ -115,7 +99,7 @@
         }
     }, { passive: false });
 
-    // 5. Blokir shortcut keyboard Ctrl/Cmd + (+ / - / = / 0) pada tampilan mobile
+    // 4. Blokir shortcut keyboard Ctrl/Cmd + (+ / - / = / 0) pada tampilan mobile
     window.addEventListener('keydown', function (e) {
         if (!zoomLocked) return;
         if (e.ctrlKey || e.metaKey) {
@@ -127,7 +111,6 @@
         }
     }, { passive: false });
 
-    // Jalankan segera & pantau perubahan mode perangkat (mis. Chrome DevTools)
     syncDeviceMode();
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', syncDeviceMode);
