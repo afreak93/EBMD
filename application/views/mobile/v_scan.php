@@ -304,7 +304,7 @@
     <div id="srCode" class="sr-code">-</div>
 
     <div class="sr-price-bar">
-        <span>Nilai Perolehan</span>
+        <span>Nilai Baru</span>
         <strong id="srPrice">Rp 0</strong>
     </div>
 

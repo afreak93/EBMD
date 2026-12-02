@@ -1347,7 +1347,7 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
         </div>
     </div>
     <div class="al-sum-val">
-        <span>Total Nilai Perolehan</span>
+        <span>Total Nilai Baru</span>
         <strong>Rp <?= number_format($total_nilai, 0, ',', '.') ?></strong>
     </div>
     <?php if ($has_status_label): ?>
@@ -1432,7 +1432,7 @@ $mapped_count     = isset($mapped_count) ? (int) $mapped_count : 0;
         </div>
 
         <div class="bs-price-bar">
-            <span>Nilai Perolehan</span>
+            <span>Nilai Baru</span>
             <strong id="bsPrice">Rp 0</strong>
         </div>
 

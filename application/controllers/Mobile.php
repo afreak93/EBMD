@@ -506,13 +506,13 @@ class Mobile extends MY_Controller
         if ($has_status_label) {
             $summary = $this->db->query(
                 "SELECT COUNT(*) AS jml, "
-                    . "COALESCE(SUM(nilai_perolehan), 0) AS total_nilai, "
+                    . "COALESCE(SUM(nilai_baru), 0) AS total_nilai, "
                     . "COALESCE(SUM(CASE WHEN status_label = 1 THEN 1 ELSE 0 END), 0) AS jml_label, "
-                    . "COALESCE(SUM(CASE WHEN status_label = 1 THEN nilai_perolehan ELSE 0 END), 0) AS nilai_label "
+                    . "COALESCE(SUM(CASE WHEN status_label = 1 THEN nilai_baru ELSE 0 END), 0) AS nilai_label "
                     . "FROM {$cfg['table']}{$where_sql}"
             )->row();
         } else {
-            $summary = $this->db->query("SELECT COUNT(*) AS jml, COALESCE(SUM(nilai_perolehan), 0) AS total_nilai FROM {$cfg['table']}{$where_sql}")->row();
+            $summary = $this->db->query("SELECT COUNT(*) AS jml, COALESCE(SUM(nilai_baru), 0) AS total_nilai FROM {$cfg['table']}{$where_sql}")->row();
         }
 
         $total_items   = $summary ? (int) $summary->jml : 0;
@@ -644,7 +644,7 @@ class Mobile extends MY_Controller
                 $details[] = array('label' => $label, 'value' => $val);
             }
 
-            $nilai    = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
+            $nilai    = isset($r->nilai_baru) ? (float) $r->nilai_baru : 0;
             $peg_nama = isset($r->_pegawai_nama) && trim((string) $r->_pegawai_nama) !== '' ? trim((string) $r->_pegawai_nama) : '';
             $ruang_nm = isset($r->_ruangan_nama) && trim((string) $r->_ruangan_nama) !== '' ? trim((string) $r->_ruangan_nama) : '';
             $aid_str  = isset($r->{$cfg['pk']}) ? (string) $r->{$cfg['pk']} : '';
@@ -1044,7 +1044,7 @@ class Mobile extends MY_Controller
 
         $selectPoly = $hasPoly ? ", polygon_geojson" : "";
         $rows = $this->db->query(
-            "SELECT id_data_tanah, kode_tanah, nama_tanah, letak, luas_tanah, nilai_perolehan, tahun_perolehan, url_kordinat{$selectPoly} "
+            "SELECT id_data_tanah, kode_tanah, nama_tanah, letak, luas_tanah, nilai_baru, tahun_perolehan, url_kordinat{$selectPoly} "
             . "FROM data_tanah WHERE " . implode(' AND ', $where) . " ORDER BY nama_tanah ASC"
         )->result();
 
@@ -1053,7 +1053,7 @@ class Mobile extends MY_Controller
             $c    = $this->_parse_lat_lng($r->url_kordinat);
             $poly = ($hasPoly && !empty($r->polygon_geojson)) ? json_decode($r->polygon_geojson, true) : null;
             if (!$c && !$poly) continue;
-            $nilai = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
+            $nilai = isset($r->nilai_baru) ? (float) $r->nilai_baru : 0;
             $points[] = array(
                 'id'              => (string) $r->id_data_tanah,
                 'code'            => (string) ($r->kode_tanah ?? '-'),
@@ -1969,8 +1969,8 @@ class Mobile extends MY_Controller
             'name'      => $update['nama_alat_angkutan'],
             'subtitle'  => $update['nomor_polisi'] !== '' ? $update['nomor_polisi'] : '-',
             'tahun'     => $update['tahun_perolehan'] > 0 ? (string) $update['tahun_perolehan'] : '-',
-            'nilai'     => $nilai,
-            'nilai_fmt' => 'Rp ' . number_format($nilai, 0, ',', '.'),
+            'nilai'     => $nilai_baru,
+            'nilai_fmt' => 'Rp ' . number_format($nilai_baru, 0, ',', '.'),
             'details'   => $details,
             'raw'       => array(
                 'nama_alat_angkutan'    => $update['nama_alat_angkutan'],
@@ -2579,7 +2579,7 @@ class Mobile extends MY_Controller
         $nama  = htmlspecialchars((string) ($bast->nama_aset ?: '-'), ENT_QUOTES, 'UTF-8');
         $reg   = ($aset_row && !empty($aset_row->no_register)) ? htmlspecialchars((string) $aset_row->no_register, ENT_QUOTES, 'UTF-8') : '-';
         $tahun = ($aset_row && !empty($aset_row->tahun_perolehan)) ? htmlspecialchars((string) $aset_row->tahun_perolehan, ENT_QUOTES, 'UTF-8') : '-';
-        $nilai = ($aset_row && isset($aset_row->nilai_perolehan)) ? 'Rp ' . number_format((float) $aset_row->nilai_perolehan, 0, ',', '.') : '-';
+        $nilai = ($aset_row && isset($aset_row->nilai_baru)) ? 'Rp ' . number_format((float) $aset_row->nilai_baru, 0, ',', '.') : '-';
 
         $spek_parts = array();
         if ($aset_row) {
@@ -2601,7 +2601,7 @@ class Mobile extends MY_Controller
             . '<th width="24%">Nama Barang (' . $kib . ')</th>'
             . '<th width="27%">Spesifikasi</th>'
             . '<th width="8%">Tahun</th>'
-            . '<th width="14%">Nilai Perolehan</th>'
+            . '<th width="14%">Nilai Baru</th>'
             . '</tr>'
             . '<tr>'
             . '<td align="center">1</td>'
@@ -3123,7 +3123,7 @@ class Mobile extends MY_Controller
 
             foreach ($rows as $r) {
                 $aid   = isset($r->$pk) ? (string) $r->$pk : '';
-                $nilai = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
+                $nilai = isset($r->nilai_baru) ? (float) $r->nilai_baru : 0;
                 $total_nilai += $nilai;
                 $bKey = $jenis . '|' . $aid;
 
@@ -3323,7 +3323,7 @@ class Mobile extends MY_Controller
                 $name_col = $cfg['name_col'];
                 $sub_col  = $cfg['sub_col'];
                 $aid_str  = isset($row->$pk) ? (string) $row->$pk : '';
-                $nilai    = isset($row->nilai_perolehan) ? (float) $row->nilai_perolehan : 0;
+                $nilai    = isset($row->nilai_baru) ? (float) $row->nilai_baru : 0;
 
                 $details = array();
                 foreach ($cfg['details'] as $col => $label) {
@@ -3608,7 +3608,7 @@ class Mobile extends MY_Controller
 
             foreach ($rows as $r) {
                 $aid   = isset($r->$pk) ? (string) $r->$pk : '';
-                $nilai = isset($r->nilai_perolehan) ? (float) $r->nilai_perolehan : 0;
+                $nilai = isset($r->nilai_baru) ? (float) $r->nilai_baru : 0;
                 $total_nilai += $nilai;
 
                 $items[] = array(
