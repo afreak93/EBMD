@@ -1,0 +1,74 @@
+/**
+ * Global Responsive & Mobile Viewport Guard CSS
+ * - Membedakan perangkat sentuh sejati (pointer: coarse, hover: none) vs browser desktop berjendela kecil.
+ * - Menonaktifkan pinch-to-zoom & double-tap zoom pada smartphone (baik mode Mobile maupun Desktop Site).
+ * - Mencegah auto-zoom iOS Safari pada input/textarea/select dengan font minimal 16px.
+ * - Tidak mengubah tampilan atau zoom pada browser desktop.
+ */
+
+/* 1. Perangkat sentuh sejati (Smartphone Android/iOS, termasuk mode Desktop Site) */
+@media (pointer: coarse) and (hover: none) {
+    html,
+    body {
+        touch-action: pan-x pan-y;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        overscroll-behavior-x: none;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="hidden"]),
+    textarea,
+    select,
+    .form-control,
+    .select2-container--default .select2-search--dropdown .select2-search__field,
+    .select2-container--bootstrap .select2-search--dropdown .select2-search__field {
+        font-size: 16px !important;
+    }
+}
+
+/* 2. Kelas aktif dari mobile-viewport-guard.js saat terdeteksi perangkat mobile / emulasi mobile */
+html.ebmd-mobile-lock,
+html.ebmd-mobile-lock body {
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: hidden;
+}
+
+html.ebmd-mobile-lock input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="hidden"]),
+html.ebmd-mobile-lock textarea,
+html.ebmd-mobile-lock select,
+html.ebmd-mobile-lock .form-control {
+    font-size: 16px !important;
+}
+
+/* 3. Pengecualian untuk peta interaktif Leaflet agar pinch-zoom & pan peta tetap bekerja */
+.leaflet-container,
+.leaflet-container * {
+    touch-action: none !important;
+}
+
+/* 4. Perbaikan responsive untuk layar kecil (smartphone) tanpa memaksa desktop menjadi mobile */
+@media (max-width: 767px) {
+    img {
+        max-width: 100%;
+    }
+
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .select2-container {
+        max-width: 100% !important;
+    }
+}
+
+@media (max-width: 767px) and (pointer: coarse) {
+    a,
+    button,
+    input,
+    select,
+    textarea {
+        touch-action: manipulation;
+    }
+}

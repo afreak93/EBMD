@@ -7,7 +7,9 @@
         <meta charset="utf-8" />
         <title>Ubah Kata sandi - LABATIK ID</title>
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta content="width=device-width, initial-scale=1" name="viewport" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+        <link href="<?php echo base_url('assets/global/css/mobile-responsive-guard.css') ?>" rel="stylesheet" type="text/css" />
+        <script src="<?php echo base_url('assets/global/scripts/mobile-viewport-guard.js') ?>" type="text/javascript"></script>
         <meta content="Preview page of Metronic Admin Theme #4 for " name="description" />
         <meta content="" name="author" />
         <!-- BEGIN GLOBAL MANDATORY STYLES -->

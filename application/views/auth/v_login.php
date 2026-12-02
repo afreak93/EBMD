@@ -4,7 +4,9 @@
     <meta charset="utf-8" />
     <title>Login | E-BMD Setda Inventori</title>
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+    <link href="<?php echo base_url('assets/global/css/mobile-responsive-guard.css') ?>" rel="stylesheet" type="text/css" />
+    <script src="<?php echo base_url('assets/global/scripts/mobile-viewport-guard.js') ?>" type="text/javascript"></script>
     <meta name="description" content="Sistem Informasi Manajemen Barang Milik Daerah - Setda Inventori" />
     <link rel="shortcut icon" href="<?php echo base_url('favicon.ico') ?>" />
     <link rel="manifest" href="<?php echo base_url('manifest.json') ?>" />
